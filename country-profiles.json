@@ -1,0 +1,136 @@
+{
+  "countries": [
+    {
+      "id": "us",
+      "label": "United States",
+      "classification": "declining_hegemon",
+      "scores": {
+        "debt_money": 7.5,
+        "internal_order": 7.0,
+        "external_order": 5.5,
+        "nature_resilience": 5.0,
+        "technology": 2.0
+      },
+      "key_indicators": {
+        "debt_gdp": "~130% federal + ~350% total",
+        "mp_stage": "MP3 (post-COVID fiscal monetization)",
+        "reserve_currency_share": "~58% of global FX reserves (declining from 71% in 2000)",
+        "wealth_gap": "Top 1% owns ~38% of wealth",
+        "political_polarization": "High — contested elections, legislative gridlock"
+      },
+      "empire_stage": 5,
+      "investment_posture": "Wealth preservation — reduce cash/nominal bonds, increase real assets, diversify jurisdiction",
+      "analogy": "UK 1945–1960, US 1930s"
+    },
+    {
+      "id": "china",
+      "label": "China",
+      "classification": "rising_challenger",
+      "scores": {
+        "debt_money": 6.0,
+        "internal_order": 3.5,
+        "external_order": 3.0,
+        "nature_resilience": 5.5,
+        "technology": 3.0
+      },
+      "key_indicators": {
+        "debt_gdp": "~280% total (high private/local gov debt)",
+        "mp_stage": "MP1/MP2 (selective stimulus)",
+        "reserve_currency_share": "~2.6% (rising)",
+        "wealth_gap": "Moderate but rising — Gini ~0.47",
+        "political_polarization": "Authoritarian — low visible conflict, high control"
+      },
+      "empire_stage": 3,
+      "investment_posture": "Selective long — domestic consumption, tech, defense. Watch property debt overhang.",
+      "analogy": "US 1930s–1950s rising phase"
+    },
+    {
+      "id": "india",
+      "label": "India",
+      "classification": "rising_neutral",
+      "scores": {
+        "debt_money": 4.0,
+        "internal_order": 4.0,
+        "external_order": 4.5,
+        "nature_resilience": 5.5,
+        "technology": 3.5
+      },
+      "key_indicators": {
+        "debt_gdp": "~85% public debt",
+        "mp_stage": "MP1 (conventional)",
+        "reserve_currency_share": "Negligible",
+        "wealth_gap": "High but improving demographics (young population)",
+        "political_polarization": "Moderate — democratic but majoritarian drift"
+      },
+      "empire_stage": 2,
+      "investment_posture": "Long — demographics, IT services, manufacturing reshoring beneficiary, neutral geopolitics",
+      "analogy": "US early 20th century"
+    },
+    {
+      "id": "japan",
+      "label": "Japan",
+      "classification": "debt_trap_stagnant",
+      "scores": {
+        "debt_money": 9.0,
+        "internal_order": 2.0,
+        "external_order": 5.0,
+        "nature_resilience": 6.0,
+        "technology": 3.5
+      },
+      "key_indicators": {
+        "debt_gdp": "~260% public debt",
+        "mp_stage": "MP3 — YCC (Yield Curve Control), negative rates ended 2024",
+        "reserve_currency_share": "~5.5%",
+        "wealth_gap": "Low — aging, deflation-prone",
+        "political_polarization": "Low-moderate"
+      },
+      "empire_stage": 4,
+      "investment_posture": "Avoid JPY bonds. Watch for YCC unwind. Equities interesting if yen depreciates.",
+      "analogy": "Japan IS the analogy — preview of US/EU end-state"
+    },
+    {
+      "id": "gcc",
+      "label": "Gulf Cooperation Council (GCC)",
+      "classification": "rising_neutral",
+      "scores": {
+        "debt_money": 2.5,
+        "internal_order": 2.5,
+        "external_order": 3.5,
+        "nature_resilience": 6.0,
+        "technology": 4.0
+      },
+      "key_indicators": {
+        "debt_gdp": "Low (<30% for Saudi/UAE)",
+        "mp_stage": "MP1 (USD-pegged, conventional)",
+        "reserve_currency_share": "Negligible but pivoting to multi-currency",
+        "wealth_gap": "Sovereign wealth deployed externally",
+        "political_polarization": "Authoritarian stability, Vision 2030 transition"
+      },
+      "empire_stage": 2,
+      "investment_posture": "Long — real assets, sovereign wealth partnerships, energy transition plays, geopolitical neutrality premium",
+      "analogy": "Dutch Golden Age early phase"
+    },
+    {
+      "id": "eu",
+      "label": "European Union",
+      "classification": "declining_bloc",
+      "scores": {
+        "debt_money": 6.5,
+        "internal_order": 5.5,
+        "external_order": 5.5,
+        "nature_resilience": 4.0,
+        "technology": 5.0
+      },
+      "key_indicators": {
+        "debt_gdp": "~90% (aggregate; Italy >140%, Germany <70%)",
+        "mp_stage": "MP2 → MP3 (ECB QE + fiscal transfers)",
+        "reserve_currency_share": "~20% (EUR)",
+        "wealth_gap": "Varied — rising in periphery",
+        "political_polarization": "Rising — populism in Hungary, France, Italy"
+      },
+      "empire_stage": 4,
+      "investment_posture": "Selective — avoid periphery bonds. Long defense/energy security beneficiaries. EUR structural headwinds.",
+      "analogy": "UK 1945–1970 (fragmented)"
+    }
+  ]
+}

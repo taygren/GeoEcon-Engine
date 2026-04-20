@@ -1,0 +1,117 @@
+{
+  "analogies": [
+    {
+      "id": "us_1930s",
+      "label": "US 1930s — Great Depression",
+      "period": "1929–1945",
+      "type": "deflationary_depression",
+      "cycle_stage": 5,
+      "triggers": {
+        "debt_gdp": "~270%",
+        "mp_stage": "MP1 → MP2 → MP3",
+        "internal_order": "High populism, wealth gap, New Deal politics",
+        "external_order": "US rising, UK declining, Germany/Japan challenging"
+      },
+      "policy_response": "FDR broke gold link 1933, massive fiscal stimulus, financial repression",
+      "investment_outcomes": {
+        "gold": "+70% after gold link broken",
+        "equities": "Crash -89%, then +500% reflation",
+        "bonds": "Initially safe haven, then real return destruction",
+        "cash": "Lost purchasing power vs. real assets"
+      },
+      "analogy_to_today": "High debt, MP3 (COVID stimulus), populism rise, China challenging US"
+    },
+    {
+      "id": "weimar_1920s",
+      "label": "Weimar Germany — Hyperinflation",
+      "period": "1919–1923",
+      "type": "inflationary_depression",
+      "cycle_stage": 6,
+      "triggers": {
+        "debt_gdp": "Foreign-currency war reparations",
+        "mp_stage": "Unanchored printing",
+        "internal_order": "Political collapse, revolution risk",
+        "external_order": "Defeated power, occupied (Ruhr)"
+      },
+      "policy_response": "Reichsbank monetized all debt — hyperinflation",
+      "investment_outcomes": {
+        "gold": "Preserved all wealth",
+        "equities": "Rose nominally but lost real value",
+        "bonds": "Complete wipeout in real terms",
+        "real_estate": "Preserved value for those who held",
+        "foreign_currency": "Best performer — USD, GBP"
+      },
+      "analogy_to_today": "Countries with foreign-currency debt (EM), current account deficits, capital flight risk"
+    },
+    {
+      "id": "japan_1990_present",
+      "label": "Japan — Lost Decades",
+      "period": "1990–present",
+      "type": "deflationary_depression_slow",
+      "cycle_stage": 4,
+      "triggers": {
+        "debt_gdp": "~260% public debt",
+        "mp_stage": "MP1 (ZIRP) → MP2 (QQE) → MP3 (YCC)",
+        "internal_order": "Political stability, aging demographics",
+        "external_order": "US ally, China neighbor, declining reserve role"
+      },
+      "policy_response": "Yield Curve Control, rates held below inflation for 30+ years",
+      "investment_outcomes": {
+        "yen_bonds": "-45% vs. US bonds since 2013",
+        "gold_yen": "-60% real loss for bond holders vs. gold",
+        "nikkei": "Flat for 30 years (just recovered 2024)",
+        "yen": "Major depreciation vs. USD (USDJPY 80→150+)"
+      },
+      "analogy_to_today": "Preview of US/EU end-state — gradual financial repression, slow debasement"
+    },
+    {
+      "id": "uk_post_wwii",
+      "label": "UK Post-WWII Decline",
+      "period": "1945–1976",
+      "type": "declining_hegemon",
+      "cycle_stage": 5,
+      "triggers": {
+        "debt_gdp": "~250% post-war debt",
+        "mp_stage": "Financial repression, capital controls",
+        "internal_order": "Labour/Conservative conflict, union power",
+        "external_order": "US surpassed UK, Sterling lost reserve status"
+      },
+      "policy_response": "Sterling devaluations (1949, 1967), IMF bailout 1976, capital controls",
+      "investment_outcomes": {
+        "gilts": "Destroyed by inflation and devaluation",
+        "sterling": "Lost ~80% vs. gold",
+        "equities": "Underperformed global peers",
+        "gold": "Strong preserver of wealth"
+      },
+      "analogy_to_today": "US today resembles UK 1945–1960 — still dominant but challenged, debt rising"
+    },
+    {
+      "id": "dutch_1780s",
+      "label": "Dutch Empire Decline",
+      "period": "1780–1810",
+      "type": "reserve_currency_loss",
+      "cycle_stage": 6,
+      "triggers": {
+        "debt_gdp": "Overextended empire costs",
+        "mp_stage": "Could not print (hard money era)",
+        "internal_order": "Patriot vs. Orangist civil conflict",
+        "external_order": "British Navy superiority, trade route loss"
+      },
+      "policy_response": "Hard default, French occupation",
+      "investment_outcomes": {
+        "dutch_bonds": "Defaulted",
+        "amsterdam_exchange": "Collapsed",
+        "lesson": "Hard money regimes lead to deflationary collapse when overstretched"
+      },
+      "analogy_to_today": "Historical warning about reserve currency loss mechanics"
+    }
+  ],
+  "empire_stages": [
+    { "stage": 1, "label": "New Order", "description": "New power consolidates, productive innovation, sound finances" },
+    { "stage": 2, "label": "Building Power", "description": "Rapid growth, infrastructure investment, education expansion" },
+    { "stage": 3, "label": "Peak Power", "description": "Reserve currency status, global trade dominance, military supremacy" },
+    { "stage": 4, "label": "Overextension", "description": "Empire costs exceed revenue, debt begins accumulating, complacency" },
+    { "stage": 5, "label": "Decline", "description": "High debt, internal conflict, MP3 printing, populism, external challenge" },
+    { "stage": 6, "label": "Crisis/Reset", "description": "Currency collapse or war, new order established" }
+  ]
+}

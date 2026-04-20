@@ -1,0 +1,187 @@
+{
+  "instrument_attributes": [
+    {
+      "id": "precision",
+      "label": "Precision",
+      "guiding_question": "How broad is the shock radius?",
+      "sub_questions": [
+        "Which companies/industries/economies are directly affected?",
+        "What are the potential spillover effects for non-targets?"
+      ],
+      "indicators": [
+        "Policy documents to identify direct targets (tariff schedules, entity lists)",
+        "Supply chain mappings to assess spillover effects"
+      ]
+    },
+    {
+      "id": "impact",
+      "label": "Impact",
+      "guiding_question": "How painful will it be?",
+      "sub_questions": [
+        "How severely are individual firms, industries, or entire economies affected?"
+      ],
+      "indicators": [
+        "Customs data to identify macro-trade dependencies (UN Comtrade)",
+        "Companies' annual reports (revenue/earnings exposure)"
+      ]
+    },
+    {
+      "id": "circumvention",
+      "label": "Potential for Circumvention",
+      "guiding_question": "Can the target(s) route around it?",
+      "sub_questions": [
+        "Which methods for avoiding the instrument's impacts are available to the target(s)?"
+      ],
+      "indicators": [
+        "Data/reports on re-routing, sanctions-busting, and various other forms of circumvention"
+      ]
+    },
+    {
+      "id": "visibility",
+      "label": "Visibility",
+      "guiding_question": "Is it front-page news or buried in footnotes?",
+      "sub_questions": [
+        "How much attention does the instrument garner from policymakers and the public?",
+        "For the target: does the attention make retaliation more or less likely?"
+      ],
+      "indicators": [
+        "Systematic monitoring of media reports (economic policy uncertainty index)",
+        "Public opinion polls"
+      ]
+    },
+    {
+      "id": "speed",
+      "label": "Speed & Flexibility",
+      "guiding_question": "How fast is it coming at us? How quickly could it disappear?",
+      "sub_questions": [
+        "What is the legal and political process to adopt the instrument?",
+        "What are the administrative and real-world physical steps to translate policy into action?"
+      ],
+      "indicators": [
+        "Legal texts and analyses thereof",
+        "Distribution of political power (parliamentary coalitions, veto players)"
+      ]
+    }
+  ],
+  "strategic_utilities": [
+    {
+      "id": "pressure_coercion",
+      "label": "Pressure / Coercion",
+      "primary_aim": "Force policy change without long-term damage",
+      "time_horizon": "Days to months",
+      "typical_instruments": [
+        "Blanket punitive tariffs",
+        "Export controls targeting critical chokepoints",
+        "Conditional sanctions",
+        "Orchestrated consumer boycotts",
+        "De-facto embargoes via administrative discrimination"
+      ]
+    },
+    {
+      "id": "disruption_degradation",
+      "label": "Disruption / Degradation",
+      "primary_aim": "Cripple the target's capabilities in the near- and medium-term",
+      "time_horizon": "Months to years",
+      "typical_instruments": [
+        "Export controls targeting technological advancement",
+        "(Secondary) sanctions against the target's key export industries",
+        "Investment restrictions starving the target of foreign capital, IP, and know-how"
+      ]
+    },
+    {
+      "id": "attrition_destruction",
+      "label": "Attrition / Destruction",
+      "primary_aim": "Exhaust and topple the target in the long run",
+      "time_horizon": "Multi-year",
+      "typical_instruments": [
+        "Comprehensive economic sanctions / embargoes",
+        "Sweeping financial sanctions (blocking transactions, freezing assets)"
+      ]
+    },
+    {
+      "id": "de_risking",
+      "label": "De-Risking",
+      "primary_aim": "Remedy most critical vulnerabilities while maintaining openness to economic cooperation",
+      "time_horizon": "Multi-year",
+      "typical_instruments": [
+        "Friend-shoring initiatives (PTAs/RTAs)",
+        "Stockpiling mandates",
+        "Limited subsidies to domestic producers",
+        "Supply-chain auditing requirements"
+      ]
+    },
+    {
+      "id": "autonomy",
+      "label": "Autonomy",
+      "primary_aim": "Achieve self-sufficiency in critical sectors",
+      "time_horizon": "Multi-year to decades",
+      "typical_instruments": [
+        "Domestic content requirements",
+        "Subsidies for domestic production and R&D",
+        "Sector-specific tariffs"
+      ]
+    },
+    {
+      "id": "dominance",
+      "label": "Dominance",
+      "primary_aim": "Drive out rivals and set global standards",
+      "time_horizon": "Decades",
+      "typical_instruments": [
+        "Predatory pricing / dumping",
+        "Mega subsidies for domestic industries"
+      ]
+    }
+  ],
+  "geoeconomic_capacities": [
+    {
+      "id": "size_asymmetry",
+      "label": "Size Asymmetries",
+      "guiding_question": "Who has more to lose?",
+      "sub_question": "Which economy is more exposed to trade and investment flows between sender and target?",
+      "indicators": [
+        "Customs data on bilateral trade flows (e.g., UN Comtrade)",
+        "Firm/industry level data on revenue exposure",
+        "Bilateral investment flows (FDI/FPI)"
+      ]
+    },
+    {
+      "id": "strategic_dependencies",
+      "label": "Strategic Dependencies",
+      "guiding_question": "Who holds the geoeconomic aces?",
+      "sub_question": "Does the sender/target control supply chain segments, financial nodes, or other elements upon which the other critically depends?",
+      "indicators": [
+        "Concentration measures applied to the production of critical goods/services (e.g., HHI)",
+        "Specific import dependencies of sender and target (customs data)"
+      ]
+    },
+    {
+      "id": "market_gravity",
+      "label": "Market Gravity",
+      "guiding_question": "Can the sender enlist other countries to join its cause?",
+      "sub_questions": [
+        "How important is the sender's consumer market for the rest of world?",
+        "How attractive is the sender's market for global investors?"
+      ],
+      "indicators": [
+        "Domestic macroeconomic indicators (e.g., per capita GDP, savings rate)",
+        "Indicators of financial depth (incl. size/liquidity of equity and debt markets)",
+        "Weight of the domestic currency in forex portfolios"
+      ]
+    },
+    {
+      "id": "institutional_effectiveness",
+      "label": "Institutional Effectiveness",
+      "guiding_question": "Can the sender effectively adopt and implement the necessary policies?",
+      "sub_questions": [
+        "Can the government muster support from key constituencies to push through the relevant laws and/or decrees?",
+        "How well are the implementing agencies staffed/resourced?"
+      ],
+      "indicators": [
+        "Legal texts and analyses thereof",
+        "Expert analysis/commentary on domestic politics",
+        "Public opinion polls",
+        "Position papers by industrial associations"
+      ]
+    }
+  ]
+}

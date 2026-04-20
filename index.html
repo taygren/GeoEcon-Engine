@@ -1,0 +1,2162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BIG CYCLE DECISION ENGINE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-void: #060810;
+    --bg-deep: #0b0f1a;
+    --bg-surface: #111827;
+    --bg-card: #141c2e;
+    --bg-raised: #1a2540;
+    --border: rgba(255,180,50,0.12);
+    --border-bright: rgba(255,180,50,0.35);
+    --amber: #ffb432;
+    --amber-dim: #c87d0e;
+    --amber-glow: rgba(255,180,50,0.15);
+    --red: #ff4444;
+    --red-dim: rgba(255,68,68,0.2);
+    --green: #00e676;
+    --green-dim: rgba(0,230,118,0.15);
+    --yellow: #ffd740;
+    --blue: #4fc3f7;
+    --blue-dim: rgba(79,195,247,0.12);
+    --text-primary: #e8edf5;
+    --text-secondary: #8a95a8;
+    --text-dim: #4a5568;
+    --mono: 'Space Mono', monospace;
+    --display: 'Bebas Neue', sans-serif;
+    --body: 'DM Sans', sans-serif;
+    --scan-line: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { font-size: 14px; }
+
+  body {
+    background: var(--bg-void);
+    color: var(--text-primary);
+    font-family: var(--body);
+    min-height: 100vh;
+    background-image: var(--scan-line);
+  }
+
+  /* ======= HEADER ======= */
+  .header {
+    background: linear-gradient(135deg, #060d1e 0%, #0a1428 100%);
+    border-bottom: 1px solid var(--border-bright);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 4px 40px rgba(255,180,50,0.05);
+  }
+
+  .header-brand {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .header-title {
+    font-family: var(--display);
+    font-size: 2rem;
+    letter-spacing: 4px;
+    color: var(--amber);
+    text-shadow: 0 0 30px rgba(255,180,50,0.4);
+  }
+
+  .header-sub {
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    color: var(--text-secondary);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .header-status {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+  }
+
+  .status-pill {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 1.5px;
+    padding: 4px 12px;
+    border-radius: 2px;
+    border: 1px solid;
+    text-transform: uppercase;
+  }
+
+  .status-pill.live { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+  .status-pill.alert { border-color: var(--amber); color: var(--amber); background: var(--amber-glow); }
+  .status-pill.critical { border-color: var(--red); color: var(--red); background: var(--red-dim); animation: pulse 2s infinite; }
+
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+  /* ======= NAV TABS ======= */
+  .nav-tabs {
+    display: flex;
+    background: var(--bg-deep);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    overflow-x: auto;
+    gap: 0;
+  }
+
+  .nav-tab {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    padding: 14px 20px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+
+  .nav-tab:hover { color: var(--amber); }
+  .nav-tab.active { color: var(--amber); border-bottom-color: var(--amber); }
+
+  /* ======= LAYOUT ======= */
+  .workspace {
+    display: none;
+    padding: 28px 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .workspace.active { display: block; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .panel-grid {
+    display: grid;
+    gap: 16px;
+  }
+
+  .panel-grid-2 { grid-template-columns: 1fr 1fr; }
+  .panel-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .panel-grid-65 { grid-template-columns: 1.8fr 1fr; }
+  .panel-grid-full { grid-template-columns: 1fr; }
+
+  /* ======= PANELS ======= */
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    background: var(--bg-raised);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .panel-title {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--amber);
+  }
+
+  .panel-badge {
+    font-family: var(--mono);
+    font-size: 0.58rem;
+    letter-spacing: 1px;
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 2px;
+  }
+
+  .panel-body { padding: 20px; }
+
+  /* ======= FORM CONTROLS ======= */
+  .field-group {
+    margin-bottom: 16px;
+  }
+
+  .field-label {
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    letter-spacing: 1.5px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .field-sublabel {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+    font-style: italic;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--amber);
+    height: 4px;
+    cursor: pointer;
+  }
+
+  input[type="number"], input[type="text"], select {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    padding: 8px 12px;
+    width: 100%;
+    border-radius: 2px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="number"]:focus, input[type="text"]:focus, select:focus {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 2px var(--amber-glow);
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .slider-val {
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    color: var(--amber);
+    min-width: 28px;
+    text-align: right;
+  }
+
+  .checkbox-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .checkbox-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    cursor: pointer;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    transition: all 0.15s;
+  }
+
+  .checkbox-item:hover { border-color: var(--amber-dim); background: var(--amber-glow); }
+  .checkbox-item.checked { border-color: var(--amber); background: var(--amber-glow); }
+
+  .checkbox-item input { display: none; }
+
+  .check-icon {
+    width: 14px;
+    height: 14px;
+    border: 1px solid var(--text-dim);
+    border-radius: 2px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    color: var(--amber);
+  }
+
+  .checkbox-item.checked .check-icon { border-color: var(--amber); background: var(--amber-glow); }
+
+  .check-label {
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    line-height: 1.4;
+  }
+
+  /* ======= BUTTONS ======= */
+  .btn {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 10px 24px;
+    border: none;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: var(--amber);
+    color: var(--bg-void);
+    font-weight: 700;
+  }
+
+  .btn-primary:hover { background: #ffcc60; box-shadow: 0 0 20px rgba(255,180,50,0.3); }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--amber);
+    border: 1px solid var(--amber-dim);
+  }
+
+  .btn-secondary:hover { background: var(--amber-glow); }
+
+  .btn-full { width: 100%; }
+
+  /* ======= OUTPUT COMPONENTS ======= */
+  .metric-block {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+
+  .metric-label {
+    font-family: var(--mono);
+    font-size: 0.58rem;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .metric-value {
+    font-family: var(--display);
+    font-size: 1.6rem;
+    letter-spacing: 2px;
+  }
+
+  .metric-sub {
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    margin-top: 4px;
+  }
+
+  .status-critical { color: var(--red); }
+  .status-warning { color: #ffaa00; }
+  .status-caution { color: var(--yellow); }
+  .status-ok { color: var(--green); }
+  .status-amber { color: var(--amber); }
+
+  .signal-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-left: 3px solid var(--border);
+    margin-bottom: 8px;
+    background: var(--bg-surface);
+  }
+
+  .signal-bar.bullish { border-left-color: var(--green); }
+  .signal-bar.bearish { border-left-color: var(--red); }
+  .signal-bar.neutral { border-left-color: var(--amber); }
+  .signal-bar.critical { border-left-color: var(--red); background: var(--red-dim); }
+
+  .signal-label {
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    min-width: 140px;
+    color: var(--text-secondary);
+  }
+
+  .signal-value {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--text-primary);
+  }
+
+  .score-ring-container {
+    display: flex;
+    justify-content: center;
+    margin: 12px 0;
+  }
+
+  .force-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .force-name {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    color: var(--text-secondary);
+    min-width: 110px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .force-bar-track {
+    flex: 1;
+    height: 6px;
+    background: var(--bg-surface);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .force-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+
+  .force-score {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    min-width: 24px;
+    text-align: right;
+  }
+
+  .analogy-card {
+    background: linear-gradient(135deg, var(--bg-surface), var(--bg-card));
+    border: 1px solid var(--border-bright);
+    border-radius: 4px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  .analogy-era {
+    font-family: var(--display);
+    font-size: 1.2rem;
+    letter-spacing: 2px;
+    color: var(--amber);
+    margin-bottom: 4px;
+  }
+
+  .analogy-type {
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .analogy-lessons {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .arbitrage-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.75rem;
+  }
+
+  .arbitrage-table th {
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--amber);
+    border-bottom: 1px solid var(--border-bright);
+    padding: 8px 12px;
+    text-align: left;
+  }
+
+  .arbitrage-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-secondary);
+    vertical-align: top;
+  }
+
+  .arbitrage-table tr:hover td { background: var(--bg-surface); }
+
+  .tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 0.58rem;
+    letter-spacing: 1px;
+    padding: 2px 7px;
+    border-radius: 2px;
+    margin: 1px;
+  }
+
+  .tag-long { background: rgba(0,230,118,0.15); border: 1px solid rgba(0,230,118,0.35); color: var(--green); }
+  .tag-short { background: rgba(255,68,68,0.15); border: 1px solid rgba(255,68,68,0.35); color: var(--red); }
+  .tag-neutral { background: var(--amber-glow); border: 1px solid var(--border-bright); color: var(--amber); }
+
+  .big-signal-box {
+    border-radius: 4px;
+    padding: 20px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+
+  .big-signal-box.bullish { background: var(--green-dim); border: 1px solid rgba(0,230,118,0.3); }
+  .big-signal-box.bearish { background: var(--red-dim); border: 1px solid rgba(255,68,68,0.3); }
+  .big-signal-box.warning { background: var(--amber-glow); border: 1px solid var(--border-bright); }
+
+  .big-signal-label {
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    opacity: 0.7;
+  }
+
+  .big-signal-value {
+    font-family: var(--display);
+    font-size: 2rem;
+    letter-spacing: 3px;
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 16px 0;
+  }
+
+  .section-spacer { margin-bottom: 20px; }
+
+  .tooltip-text {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    font-style: italic;
+    line-height: 1.5;
+    padding: 8px 0 4px;
+  }
+
+  /* ======= HEXAGON SCORE DISPLAY ======= */
+  .radar-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 10px 0;
+  }
+
+  /* ======= PROBABILITY GAUGE ======= */
+  .gauge-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 0;
+  }
+
+  .gauge-arc {
+    position: relative;
+    width: 140px;
+    height: 70px;
+    overflow: hidden;
+  }
+
+  /* ======= INSTRUMENT MATRIX ======= */
+  .instrument-attr {
+    margin-bottom: 14px;
+  }
+
+  .attr-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .attr-name {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  .attr-score-num {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--amber);
+  }
+
+  .attr-bar-track {
+    height: 8px;
+    background: var(--bg-surface);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .attr-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--amber-dim), var(--amber));
+    transition: width 0.4s ease;
+  }
+
+  .attr-interp {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg-deep); }
+  ::-webkit-scrollbar-thumb { background: var(--amber-dim); border-radius: 2px; }
+
+  /* ======= RESPONSIVE ======= */
+  @media (max-width: 900px) {
+    .panel-grid-2, .panel-grid-3, .panel-grid-65 { grid-template-columns: 1fr; }
+    .header { padding: 14px 16px; }
+    .workspace { padding: 16px; }
+    .header-title { font-size: 1.4rem; }
+    .nav-tab { padding: 10px 12px; font-size: 0.6rem; }
+  }
+
+  /* Blinking cursor */
+  .cursor::after { content: '_'; animation: blink 1s step-end infinite; color: var(--amber); }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+  .output-section {
+    display: none;
+  }
+  .output-section.visible {
+    display: block;
+    animation: fadeIn 0.4s ease;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-brand">
+    <div>
+      <div class="header-title">BIG CYCLE ENGINE</div>
+      <div class="header-sub">Geoeconomic Arbitrage &amp; Investment Decisioning Framework</div>
+    </div>
+  </div>
+  <div class="header-status">
+    <div class="status-pill live">v2.0 ACTIVE</div>
+    <div id="globalRiskPill" class="status-pill alert">STAGE 5 — DECLINING</div>
+    <div class="status-pill" style="border-color:var(--blue);color:var(--blue);background:var(--blue-dim)">MP3 MODE</div>
+  </div>
+</header>
+
+<!-- NAV -->
+<nav class="nav-tabs">
+  <button class="nav-tab active" onclick="switchTab('forces')">01 / Five Forces</button>
+  <button class="nav-tab" onclick="switchTab('debt')">02 / Debt Engine</button>
+  <button class="nav-tab" onclick="switchTab('bubble')">03 / Bubble Detector</button>
+  <button class="nav-tab" onclick="switchTab('scenario')">04 / Scenario Generator</button>
+  <button class="nav-tab" onclick="switchTab('matrix')">05 / Decision Matrix</button>
+  <button class="nav-tab" onclick="switchTab('geoinstrument')">06 / Geo-Instruments</button>
+  <button class="nav-tab" onclick="switchTab('technical')">07 / Technical Overlay</button>
+  <button class="nav-tab" onclick="switchTab('synthesis')">08 / Full Synthesis</button>
+</nav>
+
+<!-- ============================================================ -->
+<!-- TAB 1: FIVE FORCES -->
+<!-- ============================================================ -->
+<div id="tab-forces" class="workspace active">
+  <div class="panel-grid panel-grid-65">
+    <!-- Input Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Five Forces Diagnostic — Layer 1 Input</span>
+        <span class="panel-badge">WEIGHTED SCORING ENGINE</span>
+      </div>
+      <div class="panel-body">
+        <div class="tooltip-text">Score each force 0–10 where <strong style="color:var(--amber)">10 = Maximum Stress / Decline</strong>. Scores represent the negative pressure on a nation's stability and investment outlook.</div>
+        <hr class="divider">
+
+        <div class="field-group">
+          <label class="field-label">① Debt / Money / Economic Cycle</label>
+          <div class="field-sublabel">Is debt growing faster than income? Is the CB printing to service debt?</div>
+          <div class="slider-row">
+            <input type="range" min="0" max="10" step="0.5" value="7.5" id="s_debt" oninput="updateSlider('debt',this.value)">
+            <span class="slider-val" id="sv_debt">7.5</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">② Internal Order Cycle</label>
+          <div class="field-sublabel">Is the country characterized by cooperation or polarization/populism?</div>
+          <div class="slider-row">
+            <input type="range" min="0" max="10" step="0.5" value="7.0" id="s_internal" oninput="updateSlider('internal',this.value)">
+            <span class="slider-val" id="sv_internal">7.0</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">③ External Order Cycle</label>
+          <div class="field-sublabel">Is the country a rising power or facing a rising rival (Thucydides Trap)?</div>
+          <div class="slider-row">
+            <input type="range" min="0" max="10" step="0.5" value="5.5" id="s_external" oninput="updateSlider('external',this.value)">
+            <span class="slider-val" id="sv_external">5.5</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">④ Acts of Nature / Climate Resilience</label>
+          <div class="field-sublabel">Is the country resilient to pandemics, droughts, or climate disruption?</div>
+          <div class="slider-row">
+            <input type="range" min="0" max="10" step="0.5" value="5.0" id="s_nature" oninput="updateSlider('nature',this.value)">
+            <span class="slider-val" id="sv_nature">5.0</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">⑤ Human Inventiveness / Technology Adoption</label>
+          <div class="field-sublabel">Is the country leading in AI, productivity, and innovation?</div>
+          <div class="slider-row">
+            <input type="range" min="0" max="10" step="0.5" value="2.0" id="s_tech" oninput="updateSlider('tech',this.value)">
+            <span class="slider-val" id="sv_tech">2.0</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Country / Entity Name</label>
+          <input type="text" id="countryName" placeholder="e.g. United States" value="United States">
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:4px;">
+          <button class="btn btn-primary" style="flex:1" onclick="computeForces()">RUN DIAGNOSTIC</button>
+          <button class="btn btn-secondary" onclick="loadPreset('us')">US</button>
+          <button class="btn btn-secondary" onclick="loadPreset('india')">INDIA</button>
+          <button class="btn btn-secondary" onclick="loadPreset('japan')">JAPAN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Output Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Diagnostic Output</span>
+        <span class="panel-badge" id="empireStageLabel">—</span>
+      </div>
+      <div class="panel-body">
+        <div id="forcesOutput">
+          <div style="color:var(--text-dim);font-family:var(--mono);font-size:0.72rem;text-align:center;padding:30px 0;">
+            RUN DIAGNOSTIC TO SEE OUTPUT<span class="cursor"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Force Bars Visualization -->
+  <div class="panel" style="margin-top:16px;">
+    <div class="panel-header">
+      <span class="panel-title">Force Distribution Map</span>
+      <span class="panel-badge">WEIGHTED COMPOSITE</span>
+    </div>
+    <div class="panel-body" id="forceBars">
+      <div style="color:var(--text-dim);font-family:var(--mono);font-size:0.7rem;padding:10px 0;">Run diagnostic to populate.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- TAB 2: DEBT SUSTAINABILITY ENGINE -->
+<!-- ============================================================ -->
+<div id="tab-debt" class="workspace">
+  <div class="panel-grid panel-grid-2">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Debt Sustainability Calculator</span>
+        <span class="panel-badge">LAYER 2A — PROCESSING LOGIC</span>
+      </div>
+      <div class="panel-body">
+        <div class="tooltip-text">Based on Dalio's debt sustainability framework. Determines whether debt is in a beautiful deleveraging, compounding trap, or Ponzi finance state — and predicts the inevitable policy response.</div>
+        <hr class="divider">
+
+        <div class="panel-grid panel-grid-2" style="gap:12px;">
+          <div class="field-group">
+            <label class="field-label">Nominal Interest Rate (%)</label>
+            <input type="number" id="d_rate" value="4.5" step="0.1" min="0" max="20">
+          </div>
+          <div class="field-group">
+            <label class="field-label">Nominal GDP Growth Rate (%)</label>
+            <input type="number" id="d_growth" value="2.5" step="0.1" min="-5" max="15">
+          </div>
+          <div class="field-group">
+            <label class="field-label">Debt / Income Ratio (e.g. 1.3 = 130%)</label>
+            <input type="number" id="d_debtRatio" value="1.3" step="0.05" min="0" max="10">
+          </div>
+          <div class="field-group">
+            <label class="field-label">Primary Balance (% GDP, neg = deficit)</label>
+            <input type="number" id="d_primary" value="-5.5" step="0.1" min="-30" max="10">
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-full" onclick="computeDebt()" style="margin-top:8px;">COMPUTE SUSTAINABILITY</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Sustainability Output</span>
+        <span id="debtStatusLabel" class="panel-badge">—</span>
+      </div>
+      <div class="panel-body" id="debtOutput">
+        <div style="color:var(--text-dim);font-family:var(--mono);font-size:0.72rem;text-align:center;padding:30px 0;">
+          AWAITING INPUT<span class="cursor"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MP Stage Timeline -->
+  <div class="panel" style="margin-top:16px;">
+    <div class="panel-header">
+      <span class="panel-title">Monetary Policy Stage Classification</span>
+      <span class="panel-badge">MP1 → MP2 → MP3</span>
+    </div>
+    <div class="panel-body" id="mpTimeline">
+      <div class="panel-grid panel-grid-3" style="gap:12px;">
+        <div class="metric-block" id="mp1block">
+          <div class="metric-label">MP1 — Interest Rates</div>
+          <div class="metric-value" style="font-size:1.1rem;">Conventional Policy</div>
+          <div class="metric-sub">Rate cuts/hikes to stimulate/cool economy. Effective when rates &gt; 0%.</div>
+        </div>
+        <div class="metric-block" id="mp2block">
+          <div class="metric-label">MP2 — QE / Balance Sheet</div>
+          <div class="metric-value" style="font-size:1.1rem;">Asset Purchases</div>
+          <div class="metric-sub">Buying bonds to suppress yields when MP1 exhausted. 2008–2020 era tool.</div>
+        </div>
+        <div class="metric-block" id="mp3block">
+          <div class="metric-label">MP3 — Fiscal Monetization</div>
+          <div class="metric-value" style="font-size:1.1rem;">Helicopter Money</div>
+          <div class="metric-sub">Fiscal deficits funded directly by money printing. The end-stage tool.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- TAB 3: BUBBLE DETECTOR -->
+<!-- ============================================================ -->
+<div id="tab-bubble" class="workspace">
+  <div class="panel-grid panel-grid-2">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">7-Point Bubble Detection Algorithm</span>
+        <span class="panel-badge">LAYER 2B — ALERT FIRES AT ≥5/7</span>
+      </div>
+      <div class="panel-body">
+        <div class="tooltip-text">Check all conditions that currently apply to the asset/market under analysis. Alert threshold: 5 or more confirmed conditions = BUBBLE.</div>
+        <hr class="divider">
+
+        <div class="checkbox-grid">
+          <label class="checkbox-item" id="cb_prices" onclick="toggleCheck(this,'cb_prices')">
+            <input type="checkbox" id="chk_prices">
+            <div class="check-icon" id="ci_prices"></div>
+            <span class="check-label">Prices high relative to traditional valuation measures (P/E, P/B, Shiller CAPE)</span>
+          </label>
+          <label class="checkbox-item" id="cb_discount" onclick="toggleCheck(this,'cb_discount')">
+            <input type="checkbox" id="chk_discount">
+            <div class="check-icon" id="ci_discount"></div>
+            <span class="check-label">Prices discounting unsustainable future price appreciation</span>
+          </label>
+          <label class="checkbox-item" id="cb_sentiment" onclick="toggleCheck(this,'cb_sentiment')">
+            <input type="checkbox" id="chk_sentiment">
+            <div class="check-icon" id="ci_sentiment"></div>
+            <span class="check-label">Broad bullish sentiment — "everyone is bullish"</span>
+          </label>
+          <label class="checkbox-item" id="cb_leverage" onclick="toggleCheck(this,'cb_leverage')">
+            <input type="checkbox" id="chk_leverage">
+            <div class="check-icon" id="ci_leverage"></div>
+            <span class="check-label">Purchases financed by high leverage (margin debt, loans)</span>
+          </label>
+          <label class="checkbox-item" id="cb_forward" onclick="toggleCheck(this,'cb_forward')">
+            <input type="checkbox" id="chk_forward">
+            <div class="check-icon" id="ci_forward"></div>
+            <span class="check-label">Extended forward purchases / inventory building ahead of need</span>
+          </label>
+          <label class="checkbox-item" id="cb_newbuyers" onclick="toggleCheck(this,'cb_newbuyers')">
+            <input type="checkbox" id="chk_newbuyers">
+            <div class="check-icon" id="ci_newbuyers"></div>
+            <span class="check-label">New, inexperienced buyers entering the market</span>
+          </label>
+          <label class="checkbox-item" id="cb_easing" onclick="toggleCheck(this,'cb_easing')">
+            <input type="checkbox" id="chk_easing">
+            <div class="check-icon" id="ci_easing"></div>
+            <span class="check-label">Stimulative monetary policy actively inflating the bubble</span>
+          </label>
+        </div>
+
+        <button class="btn btn-primary btn-full" onclick="runBubbleDetect()" style="margin-top:16px;">ANALYZE BUBBLE CONDITIONS</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Bubble Detection Output</span>
+        <span id="bubbleAlertLabel" class="panel-badge">—</span>
+      </div>
+      <div class="panel-body" id="bubbleOutput">
+        <div style="color:var(--text-dim);font-family:var(--mono);font-size:0.72rem;text-align:center;padding:30px 0;">
+          SELECT CONDITIONS AND ANALYZE<span class="cursor"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- TAB 4: SCENARIO GENERATOR -->
+<!-- ============================================================ -->
+<div id="tab-scenario" class="workspace">
+  <div class="panel-grid panel-grid-2">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Scenario Parameter Inputs</span>
+        <span class="panel-badge">LAYER 3 — CURRENCY REGIME FORK</span>
+      </div>
+      <div class="panel-body">
+        <div class="tooltip-text">The critical "fork in the road." Debt currency denomination and capital flight risk determine whether a crisis resolves as <strong style="color:var(--blue)">deflation</strong> or <strong style="color:var(--red)">inflation</strong>.</div>
+        <hr class="divider">
+
+        <div class="field-group">
+          <label class="field-label">Debt Denomination</label>
+          <select id="sc_debtType">
+            <option value="own">Own Currency (e.g. USD, JPY, GBP) → Deflationary Path</option>
+            <option value="foreign">Foreign Currency (e.g. EM dollar debt) → Inflationary Path</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Capital Flight Risk (0 = None, 10 = Severe)</label>
+          <div class="slider-row">
+            <input type="range" min="0" max="10" step="0.5" value="4" id="sc_capitalFlight" oninput="updateSlider('capitalFlight',this.value)">
+            <span class="slider-val" id="sv_capitalFlight">4.0</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Currency Collapse Risk (0 = None, 10 = Imminent)</label>
+          <div class="slider-row">
+            <input type="range" min="0" max="10" step="0.5" value="3" id="sc_currencyCollapse" oninput="updateSlider('currencyCollapse',this.value)">
+            <span class="slider-val" id="sv_currencyCollapse">3.0</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Internal Conflict Level (0 = Stable, 10 = Civil War)</label>
+          <div class="slider-row">
+            <input type="range" min="0" max="10" step="0.5" value="6" id="sc_internalConflict" oninput="updateSlider('internalConflict',this.value)">
+            <span class="slider-val" id="sv_internalConflict">6.0</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">External Conflict Level (0 = Peaceful, 10 = Hot War)</label>
+          <div class="slider-row">
+            <input type="range" min="0" max="10" step="0.5" value="4" id="sc_externalConflict" oninput="updateSlider('externalConflict',this.value)">
+            <span class="slider-val" id="sv_externalConflict">4.0</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Rates at Zero Bound?</label>
+          <select id="sc_ratesZero">
+            <option value="yes">Yes — rates at or near 0%</option>
+            <option value="no" selected>No — rates above 0%</option>
+          </select>
+        </div>
+
+        <button class="btn btn-primary btn-full" onclick="runScenario()">GENERATE SCENARIO</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Scenario Output</span>
+        <span id="scenarioTypeLabel" class="panel-badge">—</span>
+      </div>
+      <div class="panel-body" id="scenarioOutput">
+        <div style="color:var(--text-dim);font-family:var(--mono);font-size:0.72rem;text-align:center;padding:30px 0;">
+          SET PARAMETERS AND GENERATE<span class="cursor"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Historical Analogy Matcher -->
+  <div class="panel" style="margin-top:16px;">
+    <div class="panel-header">
+      <span class="panel-title">Historical Analogy Library</span>
+      <span class="panel-badge">PATTERN MATCHING — DALIO FRAMEWORK</span>
+    </div>
+    <div class="panel-body">
+      <div class="panel-grid panel-grid-3" style="gap:12px;" id="analogyCards">
+        <div class="analogy-card">
+          <div class="analogy-era">US 1929–1945</div>
+          <div class="analogy-type">Deflationary Depression → Reflation</div>
+          <div class="analogy-lessons">High debt + internal conflict + MP3 pivot. Broke gold link → equities and gold soared in local terms. Closest analogy to current US conditions.</div>
+        </div>
+        <div class="analogy-card">
+          <div class="analogy-era">Weimar 1919–1923</div>
+          <div class="analogy-type">Hyperinflationary Collapse</div>
+          <div class="analogy-lessons">Foreign-currency war reparations + unanchored printing → hyperinflation. Gold and foreign FX the only preservers of wealth. Warning for EM economies.</div>
+        </div>
+        <div class="analogy-card">
+          <div class="analogy-era">Japan 1990–Present</div>
+          <div class="analogy-type">Slow Deflationary Stagnation</div>
+          <div class="analogy-lessons">Yield Curve Control for 30+ years. Bond holders lost 45% vs. USD debt, 60% vs. Gold. Preview of US/EU end-state. Gradual debasement is still debasement.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- TAB 5: DECISION MATRIX -->
+<!-- ============================================================ -->
+<div id="tab-matrix" class="workspace">
+  <div class="panel-grid panel-grid-2">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Cycle Stage Selection</span>
+        <span class="panel-badge">LAYER 4 — ACTIONABLE ALLOCATION</span>
+      </div>
+      <div class="panel-body">
+        <div class="field-group">
+          <label class="field-label">Current Cycle Stage</label>
+          <select id="mx_stage" onchange="renderMatrix()">
+            <option value="EARLY_CYCLE">Early Cycle — Low debt, g &gt; i, MP1 easing</option>
+            <option value="BUBBLE">Bubble — Debt &gt;300% GDP, new buyers entering</option>
+            <option value="TOP">Cycle Top — Curve inverts, rates peak</option>
+            <option value="DEPRESSION_EARLY">Depression (Early) — Asset crash, liquidity dries</option>
+            <option value="MP3_DELEVERAGING" selected>MP3 Deleveraging — Rates 0%, printing on</option>
+            <option value="NORMALIZATION">Normalization — Debt stabilizing, productivity rising</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Depression Type (if applicable)</label>
+          <select id="mx_scenarioType" onchange="renderMatrix()">
+            <option value="DEFLATIONARY">Deflationary (own-currency debt)</option>
+            <option value="INFLATIONARY">Inflationary (foreign-currency debt or capital flight)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Jurisdiction Risk (0 = Safe, 10 = Capital Controls Imminent)</label>
+          <div class="slider-row">
+            <input type="range" min="0" max="10" step="0.5" value="6" id="mx_jurisdictionRisk" oninput="updateSlider('jurisdictionRisk',this.value);renderMatrix()">
+            <span class="slider-val" id="sv_jurisdictionRisk">6.0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Primary Action Signal</span>
+        <span id="matrixActionLabel" class="panel-badge">—</span>
+      </div>
+      <div class="panel-body" id="matrixSummaryOutput">
+        <div style="color:var(--text-dim);font-family:var(--mono);font-size:0.72rem;text-align:center;padding:20px 0;">
+          SELECT STAGE TO SEE SIGNAL<span class="cursor"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full Allocation Matrix -->
+  <div class="panel" style="margin-top:16px;">
+    <div class="panel-header">
+      <span class="panel-title">Asset Allocation Matrix</span>
+      <span class="panel-badge">THE SPIDER'S MOVE</span>
+    </div>
+    <div class="panel-body" id="matrixTableOutput">
+      <div style="color:var(--text-dim);font-family:var(--mono);font-size:0.72rem;padding:10px 0;">Select cycle stage above.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- TAB 6: GEOECONOMIC INSTRUMENTS -->
+<!-- ============================================================ -->
+<div id="tab-geoinstrument" class="workspace">
+  <div class="panel-grid panel-grid-65">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Instrument Attribute Scoring — Triangular Framework</span>
+        <span class="panel-badge">FARRELL &amp; NEWMAN</span>
+      </div>
+      <div class="panel-body">
+        <div class="tooltip-text">Score each of the five core attributes of a geoeconomic instrument (tariffs, sanctions, export controls, etc.) on a 1–5 scale. The severity matrix will generate an immediate risk profile and strategic utility classification.</div>
+        <hr class="divider">
+
+        <div class="field-group">
+          <label class="field-label">Instrument Under Analysis</label>
+          <input type="text" id="gi_name" placeholder="e.g. CHIPS Act Export Controls, USD SWIFT Sanctions">
+        </div>
+
+        <div class="instrument-attr">
+          <div class="attr-header">
+            <span class="attr-name">① Precision — How broad is the shock radius?</span>
+            <span class="attr-score-num" id="gi_sv_precision">3</span>
+          </div>
+          <input type="range" min="1" max="5" step="1" value="3" id="gi_s_precision" oninput="updateGeoSlider('precision',this.value)">
+          <div class="attr-bar-track"><div class="attr-bar-fill" id="gi_bar_precision" style="width:60%"></div></div>
+          <div class="attr-interp" id="gi_interp_precision">Moderate precision — some collateral damage expected</div>
+        </div>
+
+        <div class="instrument-attr">
+          <div class="attr-header">
+            <span class="attr-name">② Impact — How painful will it be?</span>
+            <span class="attr-score-num" id="gi_sv_impact">4</span>
+          </div>
+          <input type="range" min="1" max="5" step="1" value="4" id="gi_s_impact" oninput="updateGeoSlider('impact',this.value)">
+          <div class="attr-bar-track"><div class="attr-bar-fill" id="gi_bar_impact" style="width:80%"></div></div>
+          <div class="attr-interp" id="gi_interp_impact">HIGH PAIN — major economic disruption expected</div>
+        </div>
+
+        <div class="instrument-attr">
+          <div class="attr-header">
+            <span class="attr-name">③ Circumvention Potential — Can the target route around it?</span>
+            <span class="attr-score-num" id="gi_sv_circum">2</span>
+          </div>
+          <input type="range" min="1" max="5" step="1" value="2" id="gi_s_circum" oninput="updateGeoSlider('circum',this.value)">
+          <div class="attr-bar-track"><div class="attr-bar-fill" id="gi_bar_circum" style="width:40%"></div></div>
+          <div class="attr-interp" id="gi_interp_circum">Difficult to circumvent — durable pressure</div>
+        </div>
+
+        <div class="instrument-attr">
+          <div class="attr-header">
+            <span class="attr-name">④ Visibility — Front-page news or buried in footnotes?</span>
+            <span class="attr-score-num" id="gi_sv_vis">4</span>
+          </div>
+          <input type="range" min="1" max="5" step="1" value="4" id="gi_s_vis" oninput="updateGeoSlider('vis',this.value)">
+          <div class="attr-bar-track"><div class="attr-bar-fill" id="gi_bar_vis" style="width:80%"></div></div>
+          <div class="attr-interp" id="gi_interp_vis">High media attention — retaliation more likely</div>
+        </div>
+
+        <div class="instrument-attr">
+          <div class="attr-header">
+            <span class="attr-name">⑤ Speed &amp; Flexibility — How fast, how reversible?</span>
+            <span class="attr-score-num" id="gi_sv_speed">3</span>
+          </div>
+          <input type="range" min="1" max="5" step="1" value="3" id="gi_s_speed" oninput="updateGeoSlider('speed',this.value)">
+          <div class="attr-bar-track"><div class="attr-bar-fill" id="gi_bar_speed" style="width:60%"></div></div>
+          <div class="attr-interp" id="gi_interp_speed">Moderate deployment speed</div>
+        </div>
+
+        <button class="btn btn-primary btn-full" onclick="runGeoAnalysis()" style="margin-top:8px;">ANALYZE INSTRUMENT</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Severity Matrix Output</span>
+        <span id="geoUtilityLabel" class="panel-badge">—</span>
+      </div>
+      <div class="panel-body" id="geoOutput">
+        <div style="color:var(--text-dim);font-family:var(--mono);font-size:0.72rem;text-align:center;padding:30px 0;">
+          CONFIGURE INSTRUMENT AND ANALYZE<span class="cursor"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Strategic Utility Reference Table -->
+  <div class="panel" style="margin-top:16px;">
+    <div class="panel-header">
+      <span class="panel-title">Strategic Utility Reference Matrix</span>
+      <span class="panel-badge">A3: FARRELL &amp; NEWMAN</span>
+    </div>
+    <div class="panel-body">
+      <table class="arbitrage-table">
+        <thead>
+          <tr>
+            <th>Strategic Utility</th>
+            <th>Primary Aim</th>
+            <th>Time Horizon</th>
+            <th>Typical Instruments</th>
+            <th>Investment Implications</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="color:var(--amber);font-family:var(--mono);font-size:0.7rem;">Pressure / Coercion</td>
+            <td>Force policy change without long-term damage</td>
+            <td><span class="tag tag-neutral">Days–Months</span></td>
+            <td>Punitive tariffs, conditional sanctions, consumer boycotts</td>
+            <td>Volatility spike in target sectors. Watch for quick reversal opportunities.</td>
+          </tr>
+          <tr>
+            <td style="color:var(--amber);font-family:var(--mono);font-size:0.7rem;">Disruption / Degradation</td>
+            <td>Cripple near/medium-term capabilities</td>
+            <td><span class="tag tag-neutral">Months–Years</span></td>
+            <td>Tech export controls, secondary sanctions, IP restrictions</td>
+            <td>Tech/export sectors in target decline. Domestic alternatives, India/Mexico benefit.</td>
+          </tr>
+          <tr>
+            <td style="color:var(--red);font-family:var(--mono);font-size:0.7rem;">Attrition / Destruction</td>
+            <td>Exhaust and topple in the long run</td>
+            <td><span class="tag tag-short">Multi-year</span></td>
+            <td>Comprehensive embargoes, sweeping financial sanctions</td>
+            <td>War economy: defense, domestic energy, strategic minerals surge.</td>
+          </tr>
+          <tr>
+            <td style="color:var(--green);font-family:var(--mono);font-size:0.7rem;">De-Risking</td>
+            <td>Remedy vulnerabilities while maintaining openness</td>
+            <td><span class="tag tag-long">Multi-year</span></td>
+            <td>Friend-shoring, stockpile mandates, domestic subsidies</td>
+            <td>Reshoring beneficiaries. Supply chain diversification plays. Domestic industrial winners.</td>
+          </tr>
+          <tr>
+            <td style="color:var(--blue);font-family:var(--mono);font-size:0.7rem;">Autonomy</td>
+            <td>Self-sufficiency in critical sectors</td>
+            <td><span class="tag tag-long">Years–Decades</span></td>
+            <td>Domestic content requirements, R&amp;D subsidies, sector tariffs</td>
+            <td>Domestic industrial policy winners. Long domestic champions in strategic sectors.</td>
+          </tr>
+          <tr>
+            <td style="color:var(--blue);font-family:var(--mono);font-size:0.7rem;">Dominance</td>
+            <td>Drive out rivals, set global standards</td>
+            <td><span class="tag tag-long">Decades</span></td>
+            <td>Predatory pricing/dumping, mega subsidies</td>
+            <td>Incumbent industry at risk. Watch for consolidation. Standards-setters win long-term.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- TAB 7: TECHNICAL OVERLAY -->
+<!-- ============================================================ -->
+<div id="tab-technical" class="workspace">
+  <div class="panel-grid panel-grid-2">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Technical Signal Inputs</span>
+        <span class="panel-badge">TIMING LAYER — MACRO + TECHNICAL CONFLUENCE</span>
+      </div>
+      <div class="panel-body">
+        <div class="tooltip-text">Technical analysis provides entry/exit timing on top of macro positioning. Alignment between macro cycle signals and technical indicators creates the highest-conviction setups.</div>
+        <hr class="divider">
+
+        <div class="field-group">
+          <label class="field-label">RSI Value (0–100)</label>
+          <div class="slider-row">
+            <input type="range" min="0" max="100" step="1" value="68" id="ta_rsi" oninput="updateSlider('ta_rsi',this.value)">
+            <span class="slider-val" id="sv_ta_rsi">68</span>
+          </div>
+          <div class="field-sublabel">Below 30 = Oversold (potential reversal). Above 70 = Overbought (potential top).</div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">MACD Signal</label>
+          <select id="ta_macd">
+            <option value="BULLISH_CROSSOVER">Bullish Crossover — MACD crosses above signal line</option>
+            <option value="BEARISH_CROSSOVER">Bearish Crossover — MACD crosses below signal line</option>
+            <option value="NEUTRAL">Neutral — No recent crossover</option>
+            <option value="BULLISH_DIVERGENCE">Bullish Divergence — Price lower low, MACD higher low</option>
+            <option value="BEARISH_DIVERGENCE">Bearish Divergence — Price higher high, MACD lower high</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Bollinger Band Position</label>
+          <select id="ta_bollinger">
+            <option value="INSIDE">Inside Bands — Normal range</option>
+            <option value="SQUEEZE">Squeeze — Bands contracting (volatility incoming)</option>
+            <option value="OUTSIDE_UPPER">Outside Upper Band — Potential mean reversion</option>
+            <option value="OUTSIDE_LOWER">Outside Lower Band — Potential bounce</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Current Cycle Stage (from Layer 4)</label>
+          <select id="ta_cycleStage">
+            <option value="EARLY_CYCLE">Early Cycle</option>
+            <option value="BUBBLE">Bubble</option>
+            <option value="TOP">Cycle Top</option>
+            <option value="DEPRESSION_EARLY">Depression (Early)</option>
+            <option value="MP3_DELEVERAGING" selected>MP3 Deleveraging</option>
+            <option value="NORMALIZATION">Normalization</option>
+          </select>
+        </div>
+
+        <button class="btn btn-primary btn-full" onclick="runTechnical()">COMPUTE TECHNICAL CONFLUENCE</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Technical Confirmation Output</span>
+        <span id="techConfLabel" class="panel-badge">—</span>
+      </div>
+      <div class="panel-body" id="technicalOutput">
+        <div style="color:var(--text-dim);font-family:var(--mono);font-size:0.72rem;text-align:center;padding:30px 0;">
+          INPUT SIGNALS AND COMPUTE<span class="cursor"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Reference -->
+  <div class="panel" style="margin-top:16px;">
+    <div class="panel-header">
+      <span class="panel-title">Technical Indicator Quick Reference</span>
+      <span class="panel-badge">BABSON TA GUIDE SYNTHESIS</span>
+    </div>
+    <div class="panel-body">
+      <table class="arbitrage-table">
+        <thead>
+          <tr><th>Indicator</th><th>Bullish Signal</th><th>Bearish Signal</th><th>Macro Alignment</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="color:var(--amber);font-family:var(--mono);">RSI</td>
+            <td>RSI &lt; 30 (oversold) — potential reversal</td>
+            <td>RSI &gt; 70 (overbought) — potential top</td>
+            <td>RSI divergences confirm macro cycle shifts. Oversold at depression bottom = high conviction entry.</td>
+          </tr>
+          <tr>
+            <td style="color:var(--amber);font-family:var(--mono);">MACD</td>
+            <td>Crosses above signal line — upside momentum</td>
+            <td>Crosses below signal line — downside momentum</td>
+            <td>MACD bullish crossover at MP3 inflection = strong early-cycle confirmation signal.</td>
+          </tr>
+          <tr>
+            <td style="color:var(--amber);font-family:var(--mono);">Bollinger Bands</td>
+            <td>Price bounces off lower band (support)</td>
+            <td>Price rejects upper band (resistance)</td>
+            <td>Band squeeze (low volatility) often precedes major macro transitions — direction set by scenario type.</td>
+          </tr>
+          <tr>
+            <td style="color:var(--amber);font-family:var(--mono);">Head &amp; Shoulders</td>
+            <td>Inverse H&amp;S — trend reversal to upside</td>
+            <td>H&amp;S — reversal from uptrend to downtrend</td>
+            <td>H&amp;S top at Bubble/Top cycle stage = strong confluence short signal.</td>
+          </tr>
+          <tr>
+            <td style="color:var(--amber);font-family:var(--mono);">Support/Resistance</td>
+            <td>Broken resistance becomes support — new uptrend</td>
+            <td>Broken support becomes resistance — new downtrend</td>
+            <td>Key levels often align with macro regime changes (policy announcements, debt ceiling breaks).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- TAB 8: FULL SYNTHESIS -->
+<!-- ============================================================ -->
+<div id="tab-synthesis" class="workspace">
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Full Analysis Synthesis Engine</span>
+      <span class="panel-badge">ALL FIVE LAYERS COMBINED</span>
+    </div>
+    <div class="panel-body">
+      <div class="tooltip-text">This panel synthesizes all inputs across Layers 1–5 into a unified decisioning output. Complete the individual layer analyses first, then run the full synthesis for a consolidated view.</div>
+      <button class="btn btn-primary" onclick="runFullSynthesis()" style="margin-top:8px;">RUN FULL SYNTHESIS</button>
+    </div>
+  </div>
+
+  <div id="synthesisOutput" class="section-spacer" style="margin-top:16px;display:none;">
+    <!-- Populated by JS -->
+  </div>
+
+  <!-- The Spiderweb Feedback Loops -->
+  <div class="panel" style="margin-top:16px;">
+    <div class="panel-header">
+      <span class="panel-title">Layer 5 — Feedback Loop Monitor</span>
+      <span class="panel-badge">RISK AMPLIFICATION SIGNALS</span>
+    </div>
+    <div class="panel-body">
+      <div class="panel-grid panel-grid-2" style="gap:12px;">
+        <div>
+          <div class="signal-bar critical">
+            <span class="signal-label">WEALTH CONFISCATION LOOP</span>
+            <span class="signal-value">Debt unmanageable → Taxes/controls → Capital flight → More printing</span>
+          </div>
+          <div class="metric-block">
+            <div class="metric-label">Trigger Condition</div>
+            <div class="metric-sub">Stage 5+ debt burden: Government raises capital gains taxes, wealth taxes, or implements capital controls to manage debt → Accelerates the capital flight it was designed to prevent → Forces more monetization.</div>
+          </div>
+          <div class="metric-block">
+            <div class="metric-label">Action Signal</div>
+            <div class="metric-sub" style="color:var(--amber);">DIVERSIFY JURISDICTION IMMEDIATELY. Consider Singapore, Switzerland, UAE, Dubai as secondary domiciles. Structure assets in jurisdictions with low capital controls history.</div>
+          </div>
+        </div>
+        <div>
+          <div class="signal-bar critical">
+            <span class="signal-label">WAR ECONOMY LOOP</span>
+            <span class="signal-value">External conflict → Supply chain break → Inflation → MP tightening impossible</span>
+          </div>
+          <div class="metric-block">
+            <div class="metric-label">Trigger Condition</div>
+            <div class="metric-sub">External conflict escalates → Supply chains fragment → Import prices spike → Inflation rises → Central bank cannot tighten (debt too high) → Stagflation trap. The worst of both worlds: high inflation + zero growth.</div>
+          </div>
+          <div class="metric-block">
+            <div class="metric-label">Action Signal</div>
+            <div class="metric-sub" style="color:var(--amber);">WAR ECONOMY PORTFOLIO: Defense, domestic energy producers, strategic minerals, domestic manufacturing. AVOID: Global supply chain-dependent multinationals, emerging market debt.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Core Synthesized Principle -->
+  <div class="panel" style="margin-top:16px;border-color:var(--amber-dim);">
+    <div class="panel-header" style="background:linear-gradient(135deg,#1a1400,#1a2540);">
+      <span class="panel-title" style="font-size:0.8rem;">SYNTHESIZED PRINCIPLE FOR ACTION</span>
+    </div>
+    <div class="panel-body" style="padding:24px;">
+      <div style="font-family:var(--mono);font-size:0.78rem;color:var(--text-secondary);line-height:2;border-left:3px solid var(--amber);padding-left:20px;">
+        "If you know where in the debt/credit cycle each country is and how the players (Central Banks, Governments) are likely to behave, you should be able to navigate these cycles well."<br><br>
+        The engine is not a crystal ball. It is a probability calculator based on the mechanical inevitability that <span style="color:var(--amber);font-weight:700;">policy makers will always print money rather than allow a total collapse</span>.<br><br>
+        Therefore, in the end game (Stage 5/6), the ultimate arbitrage is:<br>
+        <span class="tag tag-short" style="font-size:0.75rem;padding:4px 12px;">SHORT CASH</span>
+        <span class="tag tag-short" style="font-size:0.75rem;padding:4px 12px;">SHORT NOMINAL BONDS</span>
+        <span class="tag tag-long" style="font-size:0.75rem;padding:4px 12px;">LONG GOLD</span>
+        <span class="tag tag-long" style="font-size:0.75rem;padding:4px 12px;">LONG REAL ASSETS</span>
+        <span class="tag tag-long" style="font-size:0.75rem;padding:4px 12px;">LONG INNOVATION</span>
+      </div>
+      <div style="margin-top:16px;font-family:var(--mono);font-size:0.6rem;color:var(--text-dim);letter-spacing:1px;">— Synthesized from: Dalio, Principles for Navigating Big Debt Crises; How Countries Go Broke; Changing World Order; Farrell &amp; Newman, Geoeconomics</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- JAVASCRIPT ENGINE -->
+<!-- ============================================================ -->
+<script>
+// ======= STATE =======
+const state = {
+  forces: { debt: 7.5, internalOrder: 7.0, externalOrder: 5.5, nature: 5.0, technology: 2.0 },
+  debt: { rate: 4.5, growth: 2.5, debtRatio: 1.3, primary: -5.5 },
+  bubble: { prices: false, discount: false, sentiment: false, leverage: false, forward: false, newbuyers: false, easing: false },
+  scenario: { debtType: 'own', capitalFlight: 4, currencyCollapse: 3, internalConflict: 6, externalConflict: 4, ratesZero: false },
+  matrix: { stage: 'MP3_DELEVERAGING', scenarioType: 'DEFLATIONARY', jurisdictionRisk: 6 },
+  geo: { precision: 3, impact: 4, circum: 2, vis: 4, speed: 3 },
+  technical: { rsi: 68, macd: 'NEUTRAL', bollinger: 'INSIDE', cycleStage: 'MP3_DELEVERAGING' }
+};
+
+// ======= TAB SWITCHING =======
+function switchTab(id) {
+  document.querySelectorAll('.workspace').forEach(w => w.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ======= SLIDER UPDATES =======
+function updateSlider(key, val) {
+  const v = parseFloat(val);
+  const el = document.getElementById('sv_' + key);
+  if (el) el.textContent = v.toFixed(1);
+
+  const forceMap = { debt: 'debt', internal: 'internalOrder', external: 'externalOrder', nature: 'nature', tech: 'technology' };
+  if (forceMap[key]) state.forces[forceMap[key]] = v;
+
+  const scenarioMap = { capitalFlight: 'capitalFlight', currencyCollapse: 'currencyCollapse', internalConflict: 'internalConflict', externalConflict: 'externalConflict' };
+  if (scenarioMap[key]) state.scenario[scenarioMap[key]] = v;
+
+  if (key === 'jurisdictionRisk') state.matrix.jurisdictionRisk = v;
+}
+
+// ======= GEO SLIDER =======
+function updateGeoSlider(attr, val) {
+  const v = parseInt(val);
+  state.geo[attr] = v;
+  document.getElementById('gi_sv_' + attr).textContent = v;
+  document.getElementById('gi_bar_' + attr).style.width = ((v/5)*100) + '%';
+
+  const interps = {
+    precision: [null, 'Very broad — massive collateral damage', 'Broad shock radius', 'Moderate precision', 'Targeted — limited collateral damage', 'Surgical — minimal spillover'],
+    impact: [null, 'Minimal pain', 'Low-moderate pain', 'Moderate disruption', 'HIGH PAIN — major disruption expected', 'MAXIMUM IMPACT — existential pressure'],
+    circum: [null, 'Very difficult to circumvent — maximum durability', 'Difficult to circumvent — durable pressure', 'Some circumvention possible', 'Easy to route around — limited effectiveness', 'Very easy to circumvent — largely symbolic'],
+    vis: [null, 'Very low visibility — covert pressure', 'Low visibility — sustainable coercion', 'Moderate visibility', 'High media attention — retaliation more likely', 'Maximum visibility — domestic politics activated'],
+    speed: [null, 'Very slow deployment — adaptation window available', 'Slow deployment', 'Moderate deployment speed', 'Fast deployment — immediate shock', 'Instant deployment — administrative action']
+  };
+  const interpEl = document.getElementById('gi_interp_' + attr);
+  if (interpEl && interps[attr] && interps[attr][v]) {
+    interpEl.textContent = interps[attr][v];
+  }
+}
+
+// ======= CHECKBOX TOGGLE =======
+function toggleCheck(el, id) {
+  el.classList.toggle('checked');
+  const icon = el.querySelector('.check-icon');
+  const isChecked = el.classList.contains('checked');
+  icon.textContent = isChecked ? '✓' : '';
+  const keyMap = {
+    'cb_prices': 'prices', 'cb_discount': 'discount', 'cb_sentiment': 'sentiment',
+    'cb_leverage': 'leverage', 'cb_forward': 'forward', 'cb_newbuyers': 'newbuyers', 'cb_easing': 'easing'
+  };
+  if (keyMap[id]) state.bubble[keyMap[id]] = isChecked;
+}
+
+// ======= FORCE COLOR =======
+function forceColor(score) {
+  if (score >= 8) return '#ff4444';
+  if (score >= 6) return '#ff6600';
+  if (score >= 4) return '#ffaa00';
+  if (score >= 2) return '#88dd00';
+  return '#00cc66';
+}
+
+function stageColor(stage) {
+  const colors = { 1: '#00cc66', 2: '#88dd00', 3: '#ffdd00', 4: '#ffaa00', 5: '#ff4444', 6: '#cc0000' };
+  return colors[stage] || '#888';
+}
+
+// ======= PRESET LOADER =======
+function loadPreset(country) {
+  const presets = {
+    us: { debt: 7.5, internalOrder: 7.0, externalOrder: 5.5, nature: 5.0, technology: 2.0, name: 'United States' },
+    india: { debt: 4.0, internalOrder: 4.0, externalOrder: 4.5, nature: 5.5, technology: 3.5, name: 'India' },
+    japan: { debt: 9.0, internalOrder: 2.0, externalOrder: 5.0, nature: 6.0, technology: 3.5, name: 'Japan' }
+  };
+  const p = presets[country];
+  if (!p) return;
+  state.forces = { debt: p.debt, internalOrder: p.internalOrder, externalOrder: p.externalOrder, nature: p.nature, technology: p.technology };
+  document.getElementById('s_debt').value = p.debt; document.getElementById('sv_debt').textContent = p.debt;
+  document.getElementById('s_internal').value = p.internalOrder; document.getElementById('sv_internal').textContent = p.internalOrder;
+  document.getElementById('s_external').value = p.externalOrder; document.getElementById('sv_external').textContent = p.externalOrder;
+  document.getElementById('s_nature').value = p.nature; document.getElementById('sv_nature').textContent = p.nature;
+  document.getElementById('s_tech').value = p.technology; document.getElementById('sv_tech').textContent = p.technology;
+  document.getElementById('countryName').value = p.name;
+  computeForces();
+}
+
+// ======= LAYER 1: FIVE FORCES =======
+function computeForces() {
+  const f = state.forces;
+  const weights = { debt: 0.30, internalOrder: 0.25, externalOrder: 0.20, nature: 0.10, technology: 0.15 };
+  const weighted =
+    f.debt * weights.debt +
+    f.internalOrder * weights.internalOrder +
+    f.externalOrder * weights.externalOrder +
+    f.nature * weights.nature +
+    f.technology * weights.technology;
+
+  const stage = getEmpireStage(weighted, f);
+  const classification = getPowerClass(weighted);
+  const country = document.getElementById('countryName').value || 'Unknown';
+  const riskLevel = weighted > 7 ? 'CRITICAL' : weighted > 5 ? 'ELEVATED' : weighted > 3 ? 'MODERATE' : 'LOW';
+  const printProb = Math.round(Math.min(weighted * 10 + 5, 95));
+
+  // Update badge
+  document.getElementById('empireStageLabel').textContent = `STAGE ${stage.stage} — ${stage.label.toUpperCase()}`;
+  document.getElementById('globalRiskPill').textContent = stage.label.toUpperCase();
+
+  // Build output
+  const out = document.getElementById('forcesOutput');
+  out.innerHTML = `
+    <div class="big-signal-box ${weighted > 6 ? 'bearish' : weighted > 4 ? 'warning' : 'bullish'}">
+      <div class="big-signal-label">Empire Health Score — ${country}</div>
+      <div class="big-signal-value" style="color:${stageColor(stage.stage)}">${weighted.toFixed(1)} / 10</div>
+      <div style="font-family:var(--mono);font-size:0.65rem;margin-top:6px;opacity:0.8;">${stage.label} — ${classification.label}</div>
+    </div>
+
+    <div class="metric-block">
+      <div class="metric-label">Risk Level</div>
+      <div class="metric-value" style="font-size:1.1rem;color:${weighted > 7 ? 'var(--red)' : weighted > 5 ? '#ffaa00' : 'var(--green)'}">${riskLevel}</div>
+    </div>
+
+    <div class="metric-block">
+      <div class="metric-label">Investment Posture</div>
+      <div class="metric-value" style="font-size:0.9rem;color:var(--amber)">${classification.posture.replace(/_/g,' ').toUpperCase()}</div>
+    </div>
+
+    <div class="metric-block">
+      <div class="metric-label">Printing Probability</div>
+      <div class="metric-value" style="color:var(--amber)">${printProb}%</div>
+      <div class="metric-sub">Probability policymakers resort to monetization given current conditions</div>
+    </div>
+  `;
+
+  // Force bars
+  const forces = [
+    { key: 'debt', label: 'Debt/Money', val: f.debt, weight: '30%' },
+    { key: 'internalOrder', label: 'Internal Order', val: f.internalOrder, weight: '25%' },
+    { key: 'externalOrder', label: 'External Order', val: f.externalOrder, weight: '20%' },
+    { key: 'technology', label: 'Technology', val: f.technology, weight: '15%' },
+    { key: 'nature', label: 'Nature/Climate', val: f.nature, weight: '10%' }
+  ];
+
+  const barsEl = document.getElementById('forceBars');
+  barsEl.innerHTML = forces.map(fr => `
+    <div class="force-row">
+      <span class="force-name">${fr.label}<br><span style="color:var(--text-dim);font-size:0.55rem;">w=${fr.weight}</span></span>
+      <div class="force-bar-track">
+        <div class="force-bar-fill" style="width:${fr.val * 10}%;background:${forceColor(fr.val)}"></div>
+      </div>
+      <span class="force-score" style="color:${forceColor(fr.val)}">${fr.val.toFixed(1)}</span>
+    </div>
+  `).join('') + `
+    <div class="force-row" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
+      <span class="force-name" style="color:var(--amber)">COMPOSITE</span>
+      <div class="force-bar-track">
+        <div class="force-bar-fill" style="width:${weighted * 10}%;background:${stageColor(stage.stage)}"></div>
+      </div>
+      <span class="force-score" style="color:${stageColor(stage.stage)}">${weighted.toFixed(2)}</span>
+    </div>
+  `;
+}
+
+function getEmpireStage(score, f) {
+  if (f.debt > 8 && f.internalOrder > 7) return { stage: 5, label: 'Decline — Crisis Precursor' };
+  if (score > 7) return { stage: 5, label: 'Stage 5 — Decline' };
+  if (score > 5.5) return { stage: 4, label: 'Stage 4 — Overextension' };
+  if (score > 4) return { stage: 3, label: 'Stage 3 — Peak Power' };
+  if (score > 2.5) return { stage: 2, label: 'Stage 2 — Building Power' };
+  return { stage: 1, label: 'Stage 1 — New Order' };
+}
+
+function getPowerClass(score) {
+  if (score > 6.5) return { type: 'declining', label: 'Declining Empire', posture: 'PRESERVATION' };
+  if (score > 4) return { type: 'stable', label: 'Mature/Stable Power', posture: 'BALANCED' };
+  if (score > 2) return { type: 'rising', label: 'Rising Power', posture: 'GROWTH' };
+  return { type: 'emerging', label: 'Emerging/Neutral', posture: 'AGGRESSIVE_LONG' };
+}
+
+// ======= LAYER 2A: DEBT =======
+function computeDebt() {
+  const i = parseFloat(document.getElementById('d_rate').value);
+  const g = parseFloat(document.getElementById('d_growth').value);
+  const debtRatio = parseFloat(document.getElementById('d_debtRatio').value);
+  const primary = parseFloat(document.getElementById('d_primary').value);
+
+  const iMinusG = i - g;
+  const debtAccel = debtRatio * (iMinusG / 100);
+
+  let status, statusColor;
+  if (iMinusG > 2 && debtRatio > 1.5) { status = 'PONZI FINANCE'; statusColor = 'var(--red)'; }
+  else if (iMinusG > 0 && debtRatio > 1.0) { status = 'UNSUSTAINABLE'; statusColor = '#ff6600'; }
+  else if (iMinusG < 0) { status = 'BEAUTIFUL DELEVERAGING'; statusColor = 'var(--green)'; }
+  else { status = 'BORDERLINE'; statusColor = '#ffaa00'; }
+
+  let mpStage, mpColor;
+  if (i <= 0.25) { mpStage = 'MP3 — FISCAL MONETIZATION'; mpColor = 'var(--red)'; }
+  else if (i <= 2.5 && debtRatio > 1.5) { mpStage = 'MP2 — QE TERRITORY'; mpColor = '#ffaa00'; }
+  else { mpStage = 'MP1 — CONVENTIONAL'; mpColor = 'var(--green)'; }
+
+  const printProb = status === 'PONZI FINANCE' ? 90 : status === 'UNSUSTAINABLE' ? 70 : status === 'BORDERLINE' ? 35 : 10;
+
+  // Policy response
+  let policyResponse, arbitrage;
+  if (status === 'PONZI FINANCE' || status === 'UNSUSTAINABLE') {
+    policyResponse = 'INEVITABLE MONETIZATION — Government will print money to service debt rather than default or impose austerity.';
+    arbitrage = { short: ['Cash', 'Nominal Bonds', 'Long-duration Treasuries'], long: ['Gold', 'Inflation-Linked Bonds', 'Real Assets', 'Commodities'] };
+  } else if (status === 'BEAUTIFUL DELEVERAGING') {
+    policyResponse = 'NORMALIZATION — Growth exceeds interest costs. Standard risk-on environment.';
+    arbitrage = { short: [], long: ['Equities', 'Corporate Credit', 'Risk Assets'] };
+  } else {
+    policyResponse = 'BORDERLINE — Monitor. Tipping point approaches if g declines or i rises.';
+    arbitrage = { short: [], long: ['Quality Equities', 'Inflation Hedges (partial)'] };
+  }
+
+  document.getElementById('debtStatusLabel').textContent = status;
+  document.getElementById('debtOutput').innerHTML = `
+    <div class="metric-block">
+      <div class="metric-label">i − g Differential</div>
+      <div class="metric-value" style="color:${iMinusG > 1 ? 'var(--red)' : iMinusG > 0 ? '#ffaa00' : 'var(--green)'}">${iMinusG >= 0 ? '+' : ''}${iMinusG.toFixed(2)}%</div>
+      <div class="metric-sub">${iMinusG > 0 ? '⚠ Interest exceeds growth — debt is compounding' : '✓ Growth exceeds interest — debt burden naturally declining'}</div>
+    </div>
+    <div class="metric-block">
+      <div class="metric-label">Debt Sustainability Status</div>
+      <div class="metric-value" style="font-size:1rem;color:${statusColor}">${status}</div>
+    </div>
+    <div class="metric-block">
+      <div class="metric-label">Monetary Policy Stage</div>
+      <div class="metric-value" style="font-size:0.85rem;color:${mpColor}">${mpStage}</div>
+    </div>
+    <div class="metric-block">
+      <div class="metric-label">Printing Probability</div>
+      <div class="metric-value" style="color:var(--amber)">${printProb}%</div>
+    </div>
+    <hr class="divider">
+    <div class="metric-block">
+      <div class="metric-label">Inevitable Policy Response</div>
+      <div class="metric-sub" style="color:var(--text-primary)">${policyResponse}</div>
+    </div>
+    <div style="margin-top:10px;">
+      <div style="font-family:var(--mono);font-size:0.6rem;color:var(--amber);letter-spacing:1.5px;margin-bottom:6px;">ARBITRAGE SIGNAL</div>
+      ${arbitrage.long.map(a => `<span class="tag tag-long">${a}</span>`).join('')}
+      ${arbitrage.short.map(a => `<span class="tag tag-short">${a}</span>`).join('')}
+    </div>
+  `;
+
+  // Highlight MP stage blocks
+  ['mp1block','mp2block','mp3block'].forEach(id => {
+    document.getElementById(id).style.borderColor = 'var(--border)';
+    document.getElementById(id).style.background = '';
+  });
+  if (mpStage.startsWith('MP3')) {
+    document.getElementById('mp3block').style.borderColor = 'var(--red)';
+    document.getElementById('mp3block').style.background = 'var(--red-dim)';
+  } else if (mpStage.startsWith('MP2')) {
+    document.getElementById('mp2block').style.borderColor = '#ffaa00';
+    document.getElementById('mp2block').style.background = 'rgba(255,170,0,0.1)';
+  } else {
+    document.getElementById('mp1block').style.borderColor = 'var(--green)';
+    document.getElementById('mp1block').style.background = 'var(--green-dim)';
+  }
+}
+
+// ======= LAYER 2B: BUBBLE =======
+function runBubbleDetect() {
+  const b = state.bubble;
+  const conditions = [b.prices, b.discount, b.sentiment, b.leverage, b.forward, b.newbuyers, b.easing];
+  const score = conditions.filter(Boolean).length;
+  const isBubble = score >= 5;
+  const severity = score >= 6 ? 'EXTREME' : score >= 5 ? 'HIGH' : score >= 3 ? 'MODERATE' : 'LOW';
+  const severityColor = score >= 5 ? 'var(--red)' : score >= 3 ? '#ffaa00' : 'var(--green)';
+
+  document.getElementById('bubbleAlertLabel').textContent = isBubble ? `⚠ BUBBLE — ${score}/7 CONDITIONS` : `${score}/7 CONDITIONS`;
+  document.getElementById('bubbleOutput').innerHTML = `
+    <div class="big-signal-box ${isBubble ? 'bearish' : score >= 3 ? 'warning' : 'bullish'}">
+      <div class="big-signal-label">Bubble Score</div>
+      <div class="big-signal-value" style="color:${severityColor}">${score} / 7</div>
+      <div style="font-family:var(--mono);font-size:0.75rem;margin-top:6px;">${isBubble ? '⚠ BUBBLE ALERT — ≥5 CONDITIONS CONFIRMED' : 'Below bubble threshold'}</div>
+    </div>
+    <div class="metric-block">
+      <div class="metric-label">Severity Classification</div>
+      <div class="metric-value" style="font-size:1.1rem;color:${severityColor}">${severity}</div>
+    </div>
+    <div class="metric-block">
+      <div class="metric-label">Recommended Action</div>
+      <div class="metric-sub" style="color:${isBubble ? 'var(--red)' : 'var(--text-primary)'}">
+        ${isBubble
+          ? 'REDUCE LEVERAGE. Rotate from cyclicals/bubble assets to quality. Set stop-losses. Prepare for mean reversion.'
+          : score >= 3
+            ? 'ELEVATED RISK. Monitor conditions. Avoid concentrated positions in speculative assets.'
+            : 'Conditions appear non-bubble. Standard risk management applies.'}
+      </div>
+    </div>
+    <div class="metric-block">
+      <div class="metric-label">Conditions Confirmed</div>
+      <div class="metric-sub">${score} of 7 Dalio bubble conditions are currently present.</div>
+    </div>
+  `;
+}
+
+// ======= LAYER 3: SCENARIO =======
+function runScenario() {
+  const debtType = document.getElementById('sc_debtType').value;
+  const cf = parseFloat(document.getElementById('sc_capitalFlight').value);
+  const cc = parseFloat(document.getElementById('sc_currencyCollapse').value);
+  const ic = parseFloat(document.getElementById('sc_internalConflict').value);
+  const ec = parseFloat(document.getElementById('sc_externalConflict').value);
+  const ratesZero = document.getElementById('sc_ratesZero').value === 'yes';
+
+  const isInflationary = debtType === 'foreign' || cf > 6;
+  const severity = (cf + cc) / 2;
+  const isHyper = isInflationary && severity > 7;
+
+  const type = isInflationary ? (isHyper ? 'HYPERINFLATIONARY COLLAPSE' : 'INFLATIONARY DEPRESSION') : 'DEFLATIONARY DEPRESSION';
+  const typeColor = isInflationary ? 'var(--red)' : 'var(--blue)';
+  const analogy = isHyper ? 'Weimar Germany 1919–1923' : isInflationary ? 'Argentina / EM Crisis Countries' : ratesZero ? 'Japan 1990–Present' : 'US 1929–1945 / US 2008';
+
+  const phase = !isInflationary && ratesZero ? 'POST-ZERO-BOUND (MP2/MP3 territory)' : 'APPROACHING CRITICAL THRESHOLDS';
+
+  let mechanism, arb;
+  if (isInflationary) {
+    mechanism = 'Capital outflows → Currency plummets → Import prices rise → Inflation spikes → More capital flight (self-reinforcing)';
+    arb = {
+      short: ['Local Currency', 'Local Government Bonds', 'Domestic nominal assets'],
+      long: ['Gold', 'USD / Reserve Currency assets', 'Foreign equities', 'Commodities', 'Real estate (select)']
+    };
+  } else {
+    mechanism = 'Asset prices fall → Debtors sell assets → Wealth effect negative → Spending collapses → Policy response: Reflation';
+    arb = {
+      prePrint: { long: ['Gov Bonds (safe haven)', 'Gold'], short: ['Risk assets', 'Credit', 'Cyclical equities'] },
+      postPrint: { long: ['Gold', 'Equities (reflation)', 'Real Assets', 'Commodities'], short: ['Cash', 'Nominal bonds'] }
+    };
+  }
+
+  const warEconomy = ec > 6;
+
+  document.getElementById('scenarioTypeLabel').textContent = type;
+  let arbHTML = '';
+  if (isInflationary) {
+    arbHTML = `
+      <div style="margin-top:8px;">
+        ${arb.long.map(a => `<span class="tag tag-long">${a}</span>`).join('')}
+        ${arb.short.map(a => `<span class="tag tag-short">${a}</span>`).join('')}
+      </div>`;
+  } else {
+    arbHTML = `
+      <div style="font-family:var(--mono);font-size:0.6rem;color:var(--text-dim);margin:6px 0 2px;">PRE-PRINTING:</div>
+      ${arb.prePrint.long.map(a => `<span class="tag tag-long">${a}</span>`).join('')}
+      ${arb.prePrint.short.map(a => `<span class="tag tag-short">${a}</span>`).join('')}
+      <div style="font-family:var(--mono);font-size:0.6rem;color:var(--text-dim);margin:8px 0 2px;">POST-PRINTING:</div>
+      ${arb.postPrint.long.map(a => `<span class="tag tag-long">${a}</span>`).join('')}
+      ${arb.postPrint.short.map(a => `<span class="tag tag-short">${a}</span>`).join('')}`;
+  }
+
+  document.getElementById('scenarioOutput').innerHTML = `
+    <div class="big-signal-box ${isInflationary ? 'bearish' : 'warning'}">
+      <div class="big-signal-label">Scenario Classification</div>
+      <div class="big-signal-value" style="font-size:1.3rem;color:${typeColor}">${type}</div>
+      <div style="font-family:var(--mono);font-size:0.65rem;margin-top:6px;opacity:0.8;">Analogy: ${analogy}</div>
+    </div>
+    <div class="metric-block">
+      <div class="metric-label">Mechanism</div>
+      <div class="metric-sub">${mechanism}</div>
+    </div>
+    <div class="metric-block">
+      <div class="metric-label">Phase</div>
+      <div class="metric-sub" style="color:var(--amber)">${phase}</div>
+    </div>
+    ${warEconomy ? `<div class="signal-bar critical"><span class="signal-label">WAR ECONOMY RISK</span><span class="signal-value">External conflict ≥6 detected — supply chain disruption, stagflation risk</span></div>` : ''}
+    <div class="metric-block">
+      <div class="metric-label">Arbitrage Signal</div>
+      ${arbHTML}
+    </div>
+  `;
+}
+
+// ======= LAYER 4: DECISION MATRIX =======
+function renderMatrix() {
+  const stage = document.getElementById('mx_stage').value;
+  const sType = document.getElementById('mx_scenarioType').value;
+  const jRisk = parseFloat(document.getElementById('mx_jurisdictionRisk').value);
+
+  const matrices = {
+    EARLY_CYCLE: {
+      action: 'LEVERAGE LONG', actionColor: 'var(--green)',
+      spider: 'Equities, Real Estate, Corporate Credit',
+      allocations: [
+        { asset: 'Equities', rec: 'HIGH', note: 'Broad cyclical exposure', cls: 'tag-long' },
+        { asset: 'Corporate Credit', rec: 'HIGH', note: 'Risk-on, spreads compress', cls: 'tag-long' },
+        { asset: 'Gold', rec: 'LOW', note: 'Risk-on environment — underperforms', cls: 'tag-short' },
+        { asset: 'Gov Bonds', rec: 'LOW', note: 'Yields rising — avoid duration', cls: 'tag-short' },
+        { asset: 'Cash', rec: 'MINIMAL', note: 'Deploy capital', cls: 'tag-short' },
+        { asset: 'Real Assets', rec: 'MODERATE', note: 'Inflation early stage', cls: 'tag-neutral' }
+      ]
+    },
+    BUBBLE: {
+      action: 'REDUCE LEVERAGE', actionColor: '#ffaa00',
+      spider: 'Rotate Cyclicals → Quality. Watch tightening gauge.',
+      allocations: [
+        { asset: 'Quality Equities', rec: 'HOLD', note: 'Rotate from speculative to quality', cls: 'tag-neutral' },
+        { asset: 'Cyclical Equities', rec: 'REDUCE', note: 'Bubble assets — cut exposure', cls: 'tag-short' },
+        { asset: 'Gold', rec: 'BUILD', note: 'Hedge building — add on dips', cls: 'tag-neutral' },
+        { asset: 'Cash', rec: 'INCREASING', note: 'Powder dry — wait for opportunity', cls: 'tag-neutral' },
+        { asset: 'Options/Hedges', rec: 'BUY', note: 'Protect downside', cls: 'tag-long' },
+        { asset: 'Speculative Credit', rec: 'EXIT', note: 'Spreads will blow out', cls: 'tag-short' }
+      ]
+    },
+    TOP: {
+      action: 'DEFENSIVE POSTURE', actionColor: '#ff6600',
+      spider: 'Move to Cash + Short-term Gov Bonds. Short: Risky/Bubble Assets.',
+      allocations: [
+        { asset: 'Equities', rec: 'MINIMAL', note: 'Exit bubble exposures', cls: 'tag-short' },
+        { asset: 'Short-term Gov Bonds', rec: 'HIGH', note: 'Safe haven + yield', cls: 'tag-long' },
+        { asset: 'Gold', rec: 'HIGH', note: 'Crisis hedge', cls: 'tag-long' },
+        { asset: 'Cash', rec: 'HIGH', note: 'Capital preservation', cls: 'tag-long' },
+        { asset: 'Short Positions', rec: 'ENTER', note: 'Short bubble assets', cls: 'tag-neutral' },
+        { asset: 'Credit', rec: 'AVOID', note: 'Spreads will widen sharply', cls: 'tag-short' }
+      ]
+    },
+    DEPRESSION_EARLY: {
+      action: sType === 'INFLATIONARY' ? 'HARD ASSET PRESERVATION' : 'CAPITAL PRESERVATION', actionColor: 'var(--red)',
+      spider: sType === 'INFLATIONARY' ? 'Short local FX/bonds. Long: Gold, USD, Commodities.' : 'Preserve: Gov Bonds + Gold. Avoid: All Credit/Equities.',
+      allocations: sType === 'INFLATIONARY' ? [
+        { asset: 'Gold', rec: 'MAXIMUM', note: 'Ultimate hard asset preservation', cls: 'tag-long' },
+        { asset: 'USD / Hard FX', rec: 'MAXIMUM', note: 'Flight from devaluing currency', cls: 'tag-long' },
+        { asset: 'Commodities', rec: 'HIGH', note: 'Real assets vs. paper', cls: 'tag-long' },
+        { asset: 'Local Currency Bonds', rec: 'AVOID', note: 'Complete wipeout risk', cls: 'tag-short' },
+        { asset: 'Local Equities (nominal)', rec: 'CAREFUL', note: 'May rise nominally but fall in real terms', cls: 'tag-neutral' },
+        { asset: 'Cash (local)', rec: 'MINIMIZE', note: 'Losing purchasing power rapidly', cls: 'tag-short' }
+      ] : [
+        { asset: 'Gold', rec: 'HIGH', note: 'Crisis hedge — deflationary or inflationary', cls: 'tag-long' },
+        { asset: 'Gov Bonds (safe haven)', rec: 'HIGH', note: 'Flight to safety — yields fall', cls: 'tag-long' },
+        { asset: 'Cash', rec: 'HIGH', note: 'Capital preservation pre-printing', cls: 'tag-long' },
+        { asset: 'Equities', rec: 'AVOID', note: 'Earnings will collapse', cls: 'tag-short' },
+        { asset: 'All Credit', rec: 'AVOID', note: 'Spreads blow out — defaults rise', cls: 'tag-short' },
+        { asset: 'Real Assets (quality)', rec: 'HOLD', note: 'Do not force-sell', cls: 'tag-neutral' }
+      ]
+    },
+    MP3_DELEVERAGING: {
+      action: 'SHORT CASH / LONG REAL ASSETS', actionColor: 'var(--amber)',
+      spider: 'ULTIMATE ARBITRAGE: Short Cash/Nominal Bonds. Long: Gold, Inflation-Linked, Real Assets, Innovation.',
+      allocations: [
+        { asset: 'Gold', rec: 'MAXIMUM', note: 'MP3 = currency debasement. Gold wins.', cls: 'tag-long' },
+        { asset: 'Inflation-Linked Bonds', rec: 'HIGH', note: 'TIPS, I-bonds — real return protection', cls: 'tag-long' },
+        { asset: 'Real Assets / Commodities', rec: 'HIGH', note: 'Hard assets vs. printed paper', cls: 'tag-long' },
+        { asset: 'Innovation Equities', rec: 'SELECTIVE', note: 'AI, energy transition — productivity offset', cls: 'tag-long' },
+        { asset: 'Cash', rec: 'MINIMIZE', note: 'Losing purchasing power — inflation tax', cls: 'tag-short' },
+        { asset: 'Nominal Bonds', rec: 'AVOID', note: 'Negative real returns guaranteed', cls: 'tag-short' },
+        { asset: 'BTC/Alternative Money', rec: 'SPECULATIVE', note: 'Alternative to fiat debasement thesis', cls: 'tag-neutral' }
+      ]
+    },
+    NORMALIZATION: {
+      action: 'RE-ENTER RISK', actionColor: 'var(--green)',
+      spider: 'Re-enter Equities slowly. Focus: Innovation, productivity plays.',
+      allocations: [
+        { asset: 'Equities', rec: 'INCREASING', note: 'Slowly build position — normalize', cls: 'tag-long' },
+        { asset: 'Innovation Sectors', rec: 'FOCUS', note: 'AI, biotech, energy transition', cls: 'tag-long' },
+        { asset: 'Bonds', rec: 'MODERATE', note: 'Yields normalizing — add selectively', cls: 'tag-neutral' },
+        { asset: 'Gold', rec: 'REDUCE', note: 'Risk premium declining', cls: 'tag-neutral' },
+        { asset: 'Cash', rec: 'REDUCE', note: 'Deploy into productive assets', cls: 'tag-short' },
+        { asset: 'Corporate Credit', rec: 'BUILD', note: 'Spreads normalizing — opportunity', cls: 'tag-long' }
+      ]
+    }
+  };
+
+  const m = matrices[stage];
+  if (!m) return;
+
+  document.getElementById('matrixActionLabel').textContent = m.action;
+  document.getElementById('matrixSummaryOutput').innerHTML = `
+    <div class="big-signal-box warning">
+      <div class="big-signal-label">Primary Action</div>
+      <div class="big-signal-value" style="font-size:1.2rem;color:${m.actionColor}">${m.action}</div>
+    </div>
+    <div class="metric-block">
+      <div class="metric-label">The Spider's Move</div>
+      <div class="metric-sub" style="color:var(--text-primary)">${m.spider}</div>
+    </div>
+    ${jRisk > 7 ? `<div class="signal-bar critical"><span class="signal-label">⚠ JURISDICTION RISK</span><span class="signal-value">DIVERSIFY NOW — capital controls/wealth taxes risk imminent</span></div>` : jRisk > 5 ? `<div class="signal-bar neutral"><span class="signal-label">JURISDICTION CAUTION</span><span class="signal-value">Begin building foreign asset base. Consider offshore structures.</span></div>` : ''}
+  `;
+
+  document.getElementById('matrixTableOutput').innerHTML = `
+    <table class="arbitrage-table">
+      <thead><tr><th>Asset Class</th><th>Recommendation</th><th>Rationale</th></tr></thead>
+      <tbody>
+        ${m.allocations.map(a => `
+          <tr>
+            <td style="color:var(--amber);font-family:var(--mono);font-size:0.75rem;">${a.asset}</td>
+            <td><span class="tag ${a.cls}">${a.rec}</span></td>
+            <td>${a.note}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+// ======= LAYER 5: GEO INSTRUMENTS =======
+function runGeoAnalysis() {
+  const g = state.geo;
+  const severity = (g.precision * 0.20 + g.impact * 0.35 + (6-g.circum) * 0.15 + g.vis * 0.15 + g.speed * 0.15);
+  const name = document.getElementById('gi_name').value || 'Unnamed Instrument';
+
+  let utility, utilityColor;
+  if (g.speed >= 4 && g.impact >= 3) { utility = 'PRESSURE / COERCION'; utilityColor = '#ffaa00'; }
+  else if (g.impact >= 4 && g.circum <= 2) { utility = 'ATTRITION / DESTRUCTION'; utilityColor = 'var(--red)'; }
+  else if (g.impact >= 3 && g.circum <= 3) { utility = 'DISRUPTION / DEGRADATION'; utilityColor = '#ff6600'; }
+  else { utility = 'DE-RISKING / AUTONOMY'; utilityColor = 'var(--green)'; }
+
+  const implications = {
+    'PRESSURE / COERCION': 'Volatility spike in target sectors. If resolved quickly: reversal trade. If escalates: domestic alternative beneficiaries win.',
+    'ATTRITION / DESTRUCTION': 'War economy dynamics activate. Long: Defense, domestic energy, strategic minerals, reshoring plays.',
+    'DISRUPTION / DEGRADATION': 'Target sector tech/export stocks decline long-term. Friend-shoring beneficiaries rise (India, Mexico, SE Asia).',
+    'DE-RISKING / AUTONOMY': 'Domestic industry subsidization winners. Supply chain diversification plays. Limited immediate market impact.'
+  };
+
+  document.getElementById('geoUtilityLabel').textContent = utility;
+  document.getElementById('geoOutput').innerHTML = `
+    <div class="big-signal-box ${g.impact >= 4 ? 'bearish' : 'warning'}">
+      <div class="big-signal-label">${name}</div>
+      <div class="big-signal-value" style="font-size:1.1rem;color:${utilityColor}">${utility}</div>
+      <div style="font-family:var(--mono);font-size:0.65rem;margin-top:6px;opacity:0.8;">Severity Score: ${severity.toFixed(2)} / 5.0</div>
+    </div>
+    <div class="metric-block">
+      <div class="metric-label">Investment Implications</div>
+      <div class="metric-sub" style="color:var(--text-primary)">${implications[utility]}</div>
+    </div>
+    <div class="metric-block">
+      <div class="metric-label">Retaliation Risk</div>
+      <div class="metric-sub" style="color:${g.vis >= 4 ? 'var(--red)' : 'var(--text-secondary)'}">${g.vis >= 4 ? '⚠ HIGH — High visibility makes retaliation politically necessary' : 'Moderate-Low — Low visibility reduces retaliation pressure'}</div>
+    </div>
+    <div class="metric-block">
+      <div class="metric-label">Durability Assessment</div>
+      <div class="metric-sub" style="color:${g.circum <= 2 ? 'var(--green)' : '#ffaa00'}">${g.circum <= 2 ? 'HIGH DURABILITY — Target cannot route around instrument effectively' : 'CIRCUMVENTION RISK — Target has viable workarounds available'}</div>
+    </div>
+  `;
+}
+
+// ======= TECHNICAL OVERLAY =======
+function runTechnical() {
+  const rsi = parseInt(document.getElementById('ta_rsi').value);
+  const macd = document.getElementById('ta_macd').value;
+  const bb = document.getElementById('ta_bollinger').value;
+  const cycleStage = document.getElementById('ta_cycleStage').value;
+
+  const signals = [];
+  let confirmations = 0;
+
+  if (rsi < 30) {
+    signals.push({ type: 'RSI OVERSOLD', cls: 'bullish', note: `RSI = ${rsi} — below 30. Oversold conditions. Potential reversal signal. Confirm with volume and macro setup.` });
+    if (['DEPRESSION_EARLY','MP3_DELEVERAGING'].includes(cycleStage)) confirmations++;
+  } else if (rsi > 70) {
+    signals.push({ type: 'RSI OVERBOUGHT', cls: 'bearish', note: `RSI = ${rsi} — above 70. Overbought conditions. Watch for trend exhaustion.` });
+    if (['BUBBLE','TOP'].includes(cycleStage)) confirmations++;
+  } else {
+    signals.push({ type: 'RSI NEUTRAL', cls: 'neutral', note: `RSI = ${rsi} — in neutral zone (30–70). No directional signal.` });
+  }
+
+  if (macd === 'BULLISH_CROSSOVER') {
+    signals.push({ type: 'MACD BULLISH CROSSOVER', cls: 'bullish', note: 'MACD crosses above signal line. Upside momentum building.' });
+    if (['EARLY_CYCLE','NORMALIZATION'].includes(cycleStage)) confirmations++;
+  } else if (macd === 'BEARISH_CROSSOVER') {
+    signals.push({ type: 'MACD BEARISH CROSSOVER', cls: 'bearish', note: 'MACD crosses below signal line. Downside momentum building.' });
+    if (['TOP','DEPRESSION_EARLY'].includes(cycleStage)) confirmations++;
+  } else if (macd === 'BULLISH_DIVERGENCE') {
+    signals.push({ type: 'MACD BULLISH DIVERGENCE', cls: 'bullish', note: 'Price making lower lows, MACD making higher lows. Momentum shift — reversal likely.' });
+    confirmations++;
+  } else if (macd === 'BEARISH_DIVERGENCE') {
+    signals.push({ type: 'MACD BEARISH DIVERGENCE', cls: 'bearish', note: 'Price making higher highs, MACD making lower highs. Distribution signal — reversal imminent.' });
+    confirmations++;
+  }
+
+  if (bb === 'SQUEEZE') {
+    signals.push({ type: 'BB SQUEEZE DETECTED', cls: 'neutral', note: 'Bollinger Bands contracting — period of low volatility. Major directional move imminent. Direction = macro setup.' });
+  } else if (bb === 'OUTSIDE_UPPER') {
+    signals.push({ type: 'BB UPPER BREAK', cls: 'neutral', note: 'Price above upper band. NOT a short signal alone — use with bearish macro context only.' });
+  } else if (bb === 'OUTSIDE_LOWER') {
+    signals.push({ type: 'BB LOWER BREAK', cls: 'bullish', note: 'Price below lower band. Potential mean reversion. Confirm with macro support (e.g. approaching MP3 inflection).' });
+  }
+
+  const alignment = confirmations >= 2 ? 'STRONG MACRO-TECHNICAL ALIGNMENT' : confirmations === 1 ? 'PARTIAL ALIGNMENT' : 'TECHNICAL DIVERGENCE FROM MACRO';
+  const alignColor = confirmations >= 2 ? 'var(--green)' : confirmations === 1 ? '#ffaa00' : 'var(--red)';
+
+  document.getElementById('techConfLabel').textContent = `${confirmations} CONFIRMATIONS`;
+  document.getElementById('technicalOutput').innerHTML = `
+    <div class="metric-block">
+      <div class="metric-label">Overall Signal Alignment</div>
+      <div class="metric-value" style="font-size:0.85rem;color:${alignColor}">${alignment}</div>
+      <div class="metric-sub">${confirmations >= 2 ? 'High-conviction setup. Acceptable to increase position sizing.' : 'Wait for additional confirmation. Size positions conservatively.'}</div>
+    </div>
+    <hr class="divider">
+    ${signals.map(s => `
+      <div class="signal-bar ${s.cls}">
+        <span class="signal-label">${s.type}</span>
+        <span class="signal-value">${s.note}</span>
+      </div>
+    `).join('')}
+    <div class="metric-block" style="margin-top:10px;">
+      <div class="metric-label">Position Sizing Guidance</div>
+      <div class="metric-sub" style="color:var(--amber)">${confirmations >= 2 ? 'STRONG ALIGNMENT: 3–5 indicator confluence detected. Full position sizing appropriate with tight stop-loss.' : 'WAIT: Achieve 3–5 indicator alignment before full position. Start with 25–50% intended size.'}</div>
+    </div>
+  `;
+}
+
+// ======= FULL SYNTHESIS =======
+function runFullSynthesis() {
+  const el = document.getElementById('synthesisOutput');
+  el.style.display = 'block';
+
+  // Pull current states
+  const forcesScore = (
+    state.forces.debt * 0.30 +
+    state.forces.internalOrder * 0.25 +
+    state.forces.externalOrder * 0.20 +
+    state.forces.nature * 0.10 +
+    state.forces.technology * 0.15
+  );
+
+  const i = state.debt.rate, g = state.debt.growth;
+  const iMinusG = i - g;
+  const mpStage = i <= 0.25 ? 'MP3' : i <= 2.5 ? 'MP2' : 'MP1';
+  const printProb = iMinusG > 2 ? 90 : iMinusG > 0 ? 70 : 35;
+
+  el.innerHTML = `
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Synthesis Report — ${document.getElementById('countryName').value || 'Configured Country'}</span>
+        <span class="panel-badge">${new Date().toISOString().slice(0,10)}</span>
+      </div>
+      <div class="panel-body">
+        <div class="panel-grid panel-grid-3" style="gap:12px;">
+          <div class="metric-block">
+            <div class="metric-label">Empire Health Score</div>
+            <div class="metric-value" style="color:${forcesScore > 6 ? 'var(--red)' : forcesScore > 4 ? '#ffaa00' : 'var(--green)'}">${forcesScore.toFixed(1)} / 10</div>
+            <div class="metric-sub">${getEmpireStage(forcesScore, state.forces).label}</div>
+          </div>
+          <div class="metric-block">
+            <div class="metric-label">Monetary Policy Stage</div>
+            <div class="metric-value" style="font-size:1rem;color:${mpStage === 'MP3' ? 'var(--red)' : mpStage === 'MP2' ? '#ffaa00' : 'var(--green)'}">${mpStage}</div>
+            <div class="metric-sub">i − g: ${iMinusG >= 0 ? '+' : ''}${iMinusG.toFixed(2)}%</div>
+          </div>
+          <div class="metric-block">
+            <div class="metric-label">Monetization Probability</div>
+            <div class="metric-value" style="color:var(--amber)">${printProb}%</div>
+            <div class="metric-sub">Probability of money printing to service debt</div>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="signal-bar critical">
+          <span class="signal-label">MASTER SIGNAL</span>
+          <span class="signal-value" style="color:var(--amber)">Stage 5 + MP3 = SHORT CASH / LONG REAL ASSETS. Diversify jurisdiction. 15+ uncorrelated bets.</span>
+        </div>
+
+        <hr class="divider">
+
+        <div style="font-family:var(--mono);font-size:0.65rem;color:var(--amber);letter-spacing:2px;margin-bottom:10px;">PORTFOLIO ALLOCATION SUMMARY</div>
+        <div>
+          <span class="tag tag-long" style="font-size:0.72rem;padding:4px 10px;">GOLD — MAXIMUM</span>
+          <span class="tag tag-long" style="font-size:0.72rem;padding:4px 10px;">INFLATION-LINKED BONDS</span>
+          <span class="tag tag-long" style="font-size:0.72rem;padding:4px 10px;">REAL ASSETS / COMMODITIES</span>
+          <span class="tag tag-long" style="font-size:0.72rem;padding:4px 10px;">INNOVATION EQUITIES</span>
+          <span class="tag tag-long" style="font-size:0.72rem;padding:4px 10px;">RISING MARKET EXPOSURE</span>
+          <span class="tag tag-neutral" style="font-size:0.72rem;padding:4px 10px;">JURISDICTION DIVERSIFICATION</span>
+          <span class="tag tag-short" style="font-size:0.72rem;padding:4px 10px;">CASH — MINIMIZE</span>
+          <span class="tag tag-short" style="font-size:0.72rem;padding:4px 10px;">NOMINAL BONDS — AVOID</span>
+        </div>
+
+        <div class="metric-block" style="margin-top:16px;">
+          <div class="metric-label">Historical Analogy Match</div>
+          <div class="metric-sub" style="color:var(--amber)">${forcesScore > 6 ? 'US 1933–1945 (High confidence) — Empire in Stage 5, MP3 printing, internal conflict, external challenger' : 'Japan 1990–Present (Moderate confidence) — Slow debasement trap'}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ======= INIT =======
+document.addEventListener('DOMContentLoaded', () => {
+  renderMatrix();
+  computeForces();
+  computeDebt();
+});
+</script>
+</body>
+</html>
